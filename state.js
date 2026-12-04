@@ -19,6 +19,24 @@ const NIGHT_DRAIN = 1.5;            // ночью бодрствующая ля�
 
 // Ночь — 00:00–06:00 по локальному времени.
 export const isNight = (now = Date.now()) => new Date(now).getHours() < 6;
+const NIGHT_HOURS = 6;
+const NIGHT_GRACE = 20 * 60 * 1000; // ночью засыпает, если её не трогали 20 минут
+
+// Сколько мс из интервала [a, b) приходится на ночь.
+function nightOverlap(a, b) {
+  let total = 0;
+  const d = new Date(a);
+  d.setHours(0, 0, 0, 0);
+  for (let m = d.getTime(); m < b; ) {
+    const end = new Date(m);
+    end.setHours(NIGHT_HOURS);
+    total += Math.max(0, Math.min(b, end.getTime()) - Math.max(a, m));
+    const next = new Date(m);
+    next.setDate(next.getDate() + 1); // через setDate — без сбоев на переводе часов
+    m = next.getTime();
+  }
+  return total;
+}
 
 export const TAB_LIMIT = 15;        // больше вкладок — лягушке душно
 const TAB_PENALTY = 0.6;            // −настроения в час за каждую лишнюю вкладку
@@ -54,9 +72,13 @@ export function advance(s, now = Date.now()) {
   };
   // Интервал делим по концу фокуса: до него — фокусные скорости, после — обычные.
   const focusEnd = s.focusUntil ? Math.min(Math.max(s.focusUntil, from), to) : from;
+  // Долгий промежуток без событий (браузер закрыт, никто не трогал): ночные часы из него
+  // лягушка проспала. Короткие промежутки считаем как есть — там работает nightCheck.
+  const slept = !s.asleep && to - focusEnd > NIGHT_GRACE ? nightOverlap(focusEnd, to) : 0;
   const parts = [
     [focusEnd - from, s.asleep ? RATES.asleep : RATES.focus],
-    [to - focusEnd, s.asleep ? RATES.asleep : nightly(RATES.awake, now)],
+    [slept, RATES.asleep],
+    [to - focusEnd - slept, s.asleep ? RATES.asleep : nightly(RATES.awake, now)],
   ];
   let { satiety, mood, energy } = s;
   for (const [ms, r] of parts) {
@@ -88,11 +110,27 @@ export function settleFocus(s, now = Date.now()) {
 
 export const inFocus = (s, now = Date.now()) => !!s.focusUntil && s.focusUntil > now;
 
+// Ночью засыпает сама (если не в фокусе и её давно не трогали), утром сама просыпается.
+// autoSleep: true — уснула от блокировки экрана, 'night' — от ночи.
+export function nightCheck(s, now = Date.now()) {
+  if (isNight(now)) {
+    if (!s.asleep && !inFocus(s, now) && now - (s.lastTouch ?? 0) > NIGHT_GRACE) {
+      return { ...s, asleep: true, autoSleep: 'night' };
+    }
+  } else if (s.asleep && s.autoSleep === 'night') {
+    return { ...s, asleep: false, autoSleep: false };
+  }
+  return s;
+}
+
+// любое действие пользователя откладывает ночной сон
+const touched = (s) => ({ ...s, lastTouch: s.last });
+
 export const actions = {
   feed(s) {
     if (s.asleep) return s;
     const overfed = s.satiety > 90;
-    return { ...s, satiety: clamp(s.satiety + 20), mood: clamp(s.mood + (overfed ? -6 : 4)) };
+    return touched({ ...s, satiety: clamp(s.satiety + 20), mood: clamp(s.mood + (overfed ? -6 : 4)) });
   },
   // Подряд (чаще раза в PET_WINDOW) каждое поглаживание даёт вдвое меньше,
   // а после PET_ANNOYED подряд лягушка начинает злиться.
@@ -101,21 +139,21 @@ export const actions = {
     const streak = s.last - (s.lastPet ?? 0) < PET_WINDOW ? (s.petStreak ?? 0) + 1 : 0;
     const annoyed = streak >= PET_ANNOYED;
     const gain = annoyed ? -4 : Math.round(10 / 2 ** streak);
-    return {
+    return touched({
       ...s,
       mood: clamp(s.mood + gain),
       energy: clamp(s.energy - 2),
       lastPet: s.last,
       petStreak: streak,
       reaction: annoyed ? 'annoyed' : gain >= 5 ? 'happy' : 'meh',
-    };
+    });
   },
   toggleSleep(s) {
-    return { ...s, asleep: !s.asleep, autoSleep: false };
+    return touched({ ...s, asleep: !s.asleep, autoSleep: false });
   },
   // 25 минут фокуса; спящую сначала будим
   startFocus(s) {
-    return { ...s, asleep: false, autoSleep: false, focusUntil: s.last + FOCUS_LEN, reproachUntil: null };
+    return touched({ ...s, asleep: false, autoSleep: false, focusUntil: s.last + FOCUS_LEN, reproachUntil: null });
   },
   // сдался раньше — без награды
   stopFocus(s) {
@@ -125,10 +163,10 @@ export const actions = {
   tabOpened(s) {
     return inFocus(s, s.last) ? { ...s, reproachUntil: s.last + REPROACH_LEN } : s;
   },
-  // поймала муху на новой вкладке
+  // поймала муху на новой вкладке: немного еды и бодрости
   eatFly(s) {
     if (s.asleep) return s;
-    return { ...s, satiety: clamp(s.satiety + 6), mood: clamp(s.mood + 2) };
+    return touched({ ...s, satiety: clamp(s.satiety + 6), mood: clamp(s.mood + 2), energy: clamp(s.energy + 3) });
   },
   // закрыли вкладку — лягушка её съела
   eatTab(s) {

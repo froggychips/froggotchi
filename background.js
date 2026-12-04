@@ -1,4 +1,4 @@
-import { newState, advance, actions, needsAttention, isNight, inFocus } from './state.js';
+import { newState, advance, actions, needsAttention, isNight, inFocus, nightCheck } from './state.js';
 import { drawFrog, faceFor } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
@@ -14,6 +14,7 @@ function update(fn) {
     // advance сам начисляет награду за истёкший фокус (один раз — focusUntil тут же обнуляется)
     let s = advance({ ...newState(now), ...state }, now);
     s.night = isNight(now);
+    s = nightCheck(s, now);
     s = (await fn(s)) ?? s;
     await chrome.storage.local.set({ state: s });
     await syncFocusAlarms(s);
@@ -125,7 +126,7 @@ chrome.tabs.onRemoved.addListener((_id, info) => {
 chrome.idle.onStateChanged.addListener((st) => {
   update((s) => {
     if (st === 'locked' && !s.asleep) return { ...s, asleep: true, autoSleep: true };
-    if (st === 'active' && s.autoSleep) return { ...s, asleep: false, autoSleep: false };
+    if (st === 'active' && s.autoSleep === true) return { ...s, asleep: false, autoSleep: false };
   });
 });
 

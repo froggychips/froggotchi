@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "description": "__MSG_description__",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "default_locale": "en",
   "permissions": ["storage", "alarms", "idle"],
   "background": { "service_worker": "background.js", "type": "module" },
