@@ -72,6 +72,13 @@ export function newState(now = Date.now()) {
     badges: {},         // { [key]: ms } — достижения, не снимаются
     newBadge: null,     // ключ последнего нового достижения, пока UI не покажет
     stats: newStats(),  // накопительные счётчики для достижений
+    // v0.7 «Почта пруда»
+    mail: newMail(),    // { received: [...], seen: [lid…], sent }
+    shelf: [],          // [{ kind, from, at, lid }] — сувениры на полочке, новые в конец
+    buddy: null,        // { name, palette, n, until } — лягушка друга дремлет рядом
+    news: [],           // весточки: от ушедших лягушат и о подаренных (см. newsTick/openLetter)
+    newsSeenAt: 0,      // всё с at <= newsSeenAt прочитано
+    newsAt: null,       // до какого момента newsTick уже разобрал весточки (null — ещё ни разу)
   };
 }
 
@@ -179,7 +186,8 @@ export function importState(raw, now = Date.now()) {
   const s = { ...base };
   // переносим только поля того же типа, что в дефолте, и известные необязательные
   for (const k of Object.keys(base)) {
-    if (['log', 'family', 'todos', 'badges', 'stats', 'bloomDay', 'focusTask', 'newBadge'].includes(k)) continue;
+    if (['log', 'family', 'todos', 'badges', 'stats', 'bloomDay', 'focusTask', 'newBadge',
+      'mail', 'shelf', 'buddy', 'news', 'newsSeenAt', 'newsAt'].includes(k)) continue;
     if (base[k] === null ? num(raw[k]) : typeof raw[k] === typeof base[k] && (typeof raw[k] !== 'number' || num(raw[k]))) s[k] = raw[k];
   }
   for (const k of ['lastTouch', 'lastPet', 'petStreak']) if (num(raw[k])) s[k] = raw[k];
@@ -220,6 +228,7 @@ export function importState(raw, now = Date.now()) {
     s.log = trimLog(s.log, now);
   }
   s.family = cleanFamily(raw.family, now);
+  Object.assign(s, cleanPost(raw, now));
   return { ...s, last: now, focusUntil: null, reproachUntil: null, reaction: null, focusTask: null };
 }
 
@@ -449,12 +458,21 @@ export function statusKey(s, now = Date.now()) {
   if (s.zombies > 0) return 'status_zombies';
   if (s.energy < 25) return 'status_tired';
   if (s.mood < 30) return 'status_sad';
+  // лягушка друга дремлет рядом; без имени — «лягушка друга»
+  if (buddyActive(s, now)) return cleanName(s.buddy.name) ? 'status_buddy' : 'status_buddy_anon';
   const fam = familyStatus(s, now);
   if (fam) return fam;
   if (todosOf(s).some((x) => todoStale(x, now))) return 'status_todo_stale';
   if (s.bloomDay && s.bloomDay === dayKey(now)) return 'status_all_done';
   if (s.mood > 80 && s.satiety > 60) return 'status_happy';
   return 'status_ok';
+}
+
+// Подстановки для фразы statusKey: UI зовёт t(statusKey(s, now), statusArgs(s, now)).
+// status_tabs — [вкладок, предел]; status_buddy/status_buddy_anon — [имя лягушки друга, фокусов] (anon использует только $2).
+export function statusArgs(s, now = Date.now()) {
+  if (statusKey(s, now).startsWith('status_buddy')) return [cleanName(s.buddy.name), String(s.buddy.n)];
+  return [String(s.tabs), String(TAB_LIMIT)];
 }
 
 export function needsAttention(s) {
@@ -627,6 +645,7 @@ function cleanFamily(raw, now = Date.now()) {
     const from = cleanFrom(p.from);
     f.partner = { arrivedAt: p.arrivedAt, palette: p.palette, from: from || null };
     keepName(f.partner, p);
+    if (typeof p.origin === 'string' && ID_RE.test(p.origin)) f.partner.origin = p.origin;
   }
   const cl = raw.clutch;
   if (f.partner && cl && typeof cl === 'object' && time(cl.laidAt) && num(cl.size)) {
@@ -725,7 +744,8 @@ export function familyTick(s, now = Date.now()) {
     if (ev.kind === 'pair') {
       const g = fam.guests[ev.i];
       fam.guests.splice(ev.i, 1);
-      fam.partner = { arrivedAt: ev.at, palette: g.palette, from: g.from || null, name: g.name, nameSeed: g.nameSeed };
+      // origin — id лягушонка, из которого выросла пара: письма несут его в lineage.partner
+      fam.partner = { arrivedAt: ev.at, palette: g.palette, from: g.from || null, name: g.name, nameSeed: g.nameSeed, origin: g.id };
       fam.album = addAlbum(fam, albumEntry('partner', { ...g, at: ev.at }));
     } else if (ev.kind === 'lay') {
       fam.clutch = { laidAt: ev.at, size: 3 + (mix(ev.at) % 3) };
@@ -950,6 +970,11 @@ const COUNT_MAX = 1e7;
 
 // lang — необязательный: имя пары без своего имени выводится из nameSeed на этом языке.
 export function encodeVisit(s, now = Date.now(), lang = 'en') {
+  return VISIT_PREFIX + b64urlEncode(JSON.stringify(visitSnapshot(s, now, lang)));
+}
+
+// Снимок пруда (тело визита без префикса) — общий для POND1 и письма POND2.
+function visitSnapshot(s, now, lang) {
   const eaten = Math.max(0, Math.floor(s.eaten ?? 0));
   const has = (key) => eaten >= COSMETICS.find((c) => c.key === key).at;
   const fam = s.family ?? {};
@@ -971,7 +996,7 @@ export function encodeVisit(s, now = Date.now(), lang = 'en') {
     days: Math.max(0, Math.min(COUNT_MAX, Math.floor((now - (s.born ?? now)) / (24 * HOUR)))),
     eaten: Math.min(COUNT_MAX, eaten),
   };
-  return VISIT_PREFIX + b64urlEncode(JSON.stringify(o));
+  return o;
 }
 
 export function decodeVisit(code) {
@@ -981,31 +1006,35 @@ export function decodeVisit(code) {
     if (code.length > VISIT_MAX_LEN || !code.startsWith(VISIT_PREFIX)) return null;
     const body = code.slice(VISIT_PREFIX.length);
     if (!/^[A-Za-z0-9_-]+$/.test(body)) return null;
-    const o = JSON.parse(b64urlDecode(body));
-    if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== 1) return null;
-    if (typeof o.name !== 'string' || !isPalette(o.palette) || !STAGES.includes(o.stage)) return null;
-    if (!HATS.includes(o.hat) || typeof o.glasses !== 'boolean') return null;
-    const count = (v) => num(v) && v >= 0 && v <= COUNT_MAX;
-    if (!count(o.days) || !count(o.eaten)) return null;
-    let partner = null;
-    if (o.partner !== null) {
-      const p = o.partner;
-      if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.name !== 'string' || !isPalette(p.palette)) return null;
-      partner = { name: cleanName(p.name), palette: p.palette };
-    }
-    if (!Array.isArray(o.kids) || o.kids.length > VISIT_KIDS_MAX) return null;
-    const kids = [];
-    for (const k of o.kids) {
-      if (!k || typeof k !== 'object' || !isPalette(k.palette) || !KID_STAGES.includes(k.stage)) return null;
-      kids.push({ palette: k.palette, stage: k.stage });
-    }
-    return {
-      v: 1, name: cleanName(o.name), palette: o.palette, stage: o.stage, hat: o.hat, glasses: o.glasses,
-      partner, kids, days: Math.floor(o.days), eaten: Math.floor(o.eaten),
-    };
+    return cleanVisit(JSON.parse(b64urlDecode(body)));
   } catch {
     return null;
   }
+}
+
+// Проверка и нормализация снимка пруда; null — мусор.
+function cleanVisit(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== 1) return null;
+  if (typeof o.name !== 'string' || !isPalette(o.palette) || !STAGES.includes(o.stage)) return null;
+  if (!HATS.includes(o.hat) || typeof o.glasses !== 'boolean') return null;
+  const count = (v) => num(v) && v >= 0 && v <= COUNT_MAX;
+  if (!count(o.days) || !count(o.eaten)) return null;
+  let partner = null;
+  if (o.partner !== null) {
+    const p = o.partner;
+    if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.name !== 'string' || !isPalette(p.palette)) return null;
+    partner = { name: cleanName(p.name), palette: p.palette };
+  }
+  if (!Array.isArray(o.kids) || o.kids.length > VISIT_KIDS_MAX) return null;
+  const kids = [];
+  for (const k of o.kids) {
+    if (!k || typeof k !== 'object' || !isPalette(k.palette) || !KID_STAGES.includes(k.stage)) return null;
+    kids.push({ palette: k.palette, stage: k.stage });
+  }
+  return {
+    v: 1, name: cleanName(o.name), palette: o.palette, stage: o.stage, hat: o.hat, glasses: o.glasses,
+    partner, kids, days: Math.floor(o.days), eaten: Math.floor(o.eaten),
+  };
 }
 
 // ======================================================================
@@ -1037,6 +1066,10 @@ export const ACHIEVEMENTS = [
   { key: 'birthday', icon: '🎂', goal: 1, value: (s, now) => (seasonFor(now, s).holiday === 'birthday' ? 1 : 0) },
   { key: 'zombie_slayer', icon: '🧟', goal: 50, value: (s) => statsOf(s).zombiesEaten },
   { key: 'names', icon: '🏷️', goal: 1, value: (s) => (named(s) ? 1 : 0) },
+  // v0.7
+  { key: 'letters_5', icon: '✉️', goal: 5, value: (s) => receivedOf(s).length },
+  { key: 'shelf_6', icon: '🐚', goal: 6, value: (s) => receivedOf(s).filter((r) => r.souvenir).length },
+  { key: 'lineage', icon: '🌳', goal: 1, value: (s) => (newsOf(s).some((n) => n.kind === 'lineage') ? 1 : 0) },
 ];
 
 // Для UI: [{ key, icon, goal, value (≤ goal), at: ms|null }]
@@ -1079,4 +1112,327 @@ export function badgesTick(s, now = Date.now()) {
   }
   if (!fresh) return out;
   return { ...out, badges, newBadge: fresh };
+}
+
+// ======================================================================
+// ---- Почта пруда (v0.7): письмо POND2.<base64url(JSON)>. Только форма и длина,
+// как у подарков и визитов. Письмо ничего не даёт статам: записка и сувенир — на полочку,
+// фокусы друга — его лягушка дремлет рядом, родословная — весточки о подаренных лягушатах.
+// ======================================================================
+export const LETTER_PREFIX = 'POND2.';
+export const LETTER_MAX_LEN = 2000;
+export const NOTE_MAX = 80;
+export const SOUVENIRS = ['shell', 'pebble', 'feather', 'acorn', 'bottle', 'clover'];  // порядок фиксирован
+export const SHELF_MAX = 12;           // хранится; новая вкладка показывает последние 6
+export const BUDDY_FOR = 2 * HOUR;     // столько дремлет лягушка друга
+export const BUDDY_FRESH = 36 * HOUR;  // письмо старше — фокусы уже не «сегодняшние»
+export const FOCUS_IN_LETTER_MAX = 50;
+export const WANDER_TPL = 16;          // шаблонов весточек news_wander_1..16
+export const RECEIVED_MAX = 100;
+export const SEEN_MAX = 300;
+export const NEWS_MAX = 100;
+const LINEAGE_GUESTS_MAX = 3;
+const KIDS_MAX = 1000;
+const WANDER_WINDOW = 10;              // весточки шлют последние 10 ушедших лягушат
+const WANDER_FIRST = 3 * 24 * HOUR;    // первая — через 3 дня после ухода
+const WANDER_GAP = 12 * 24 * HOUR;     // дальше — каждые 12–20 дней
+const WANDER_SPREAD = 8 * 24 * HOUR;
+const WANDER_PER = 5;                  // не больше 5 на лягушонка
+const WANDER_PER_TICK = 3;             // за один тик — не больше 3 (самые свежие)
+const NEWS_STATUSES = ['guest', 'partner', 'parent'];
+const NEWS_ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
+
+export function newMail() {
+  return { received: [], seen: [], sent: 0 };
+}
+const receivedOf = (s) => (Array.isArray(s?.mail?.received) ? s.mail.received : []);
+const newsOf = (s) => (Array.isArray(s?.news) ? s.news : []);
+const mailOf = (s) => {
+  const m = s?.mail && typeof s.mail === 'object' ? s.mail : {};
+  return { received: Array.isArray(m.received) ? m.received : [], seen: Array.isArray(m.seen) ? m.seen : [], sent: num(m.sent) ? m.sent : 0 };
+};
+const buddyActive = (s, now) => !!s.buddy && typeof s.buddy === 'object' && num(s.buddy.until) && s.buddy.until > now;
+const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+
+// Записка: без управляющих и bidi-символов, все пробелы/переводы строк — один пробел, ≤ NOTE_MAX code points.
+export function cleanNote(v) {
+  if (typeof v !== 'string') return '';
+  const flat = v.replace(/\s+/g, ' ')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, '')
+    .replace(/ {2,}/g, ' ').trim();
+  return [...flat].slice(0, NOTE_MAX).join('').trim();
+}
+
+// Что письмо рассказывает о семье отправителя (для весточек о подаренных лягушатах).
+function lineageOf(s, now) {
+  const fam = s.family ?? {};
+  const origin = fam.partner?.origin;
+  const brood = { tadpoles: 0, froglets: 0 };
+  for (const m of fam.brood ?? []) {
+    if (!num(m?.hatchedAt)) continue;
+    const st = broodStage(m, now);
+    if (st === 'tadpole') brood.tadpoles++;
+    else if (st !== 'gone') brood.froglets++;
+  }
+  return {
+    partner: typeof origin === 'string' && ID_RE.test(origin) ? origin : null,
+    guests: (fam.guests ?? []).map((g) => g?.id).filter((id) => typeof id === 'string' && ID_RE.test(id)).slice(0, LINEAGE_GUESTS_MAX),
+    brood,
+    eggs: !!fam.clutch,
+  };
+}
+
+// Собрать письмо. opts: { note, souvenir, pond = true (приложить снимок пруда), focus = true (приложить фокусы дня, если есть) }.
+export function encodeLetter(s, now = Date.now(), lang = 'en', opts = {}) {
+  const o = {
+    v: 2,
+    at: Math.floor(now),
+    from: cleanName(s.name),
+    palette: isPalette(s.palette) ? s.palette : 'green',
+  };
+  const note = cleanNote(opts.note);
+  if (note) o.note = note;
+  if (SOUVENIRS.includes(opts.souvenir)) o.souvenir = opts.souvenir;
+  o.visit = opts.pond === false ? null : visitSnapshot(s, now, lang);
+  const n = Math.floor(s.log?.[dayKey(now)]?.focus ?? 0);
+  o.focus = opts.focus !== false && n > 0 ? { n: Math.min(FOCUS_IN_LETTER_MAX, n), day: dayKey(now) } : null;
+  o.lineage = lineageOf(s, now);
+  return LETTER_PREFIX + b64urlEncode(JSON.stringify(o));
+}
+
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+// Разобрать письмо; null — мусор. lid детерминирован от метки и содержимого:
+// то же письмо, открытое повторно, ловится как duplicate.
+export function decodeLetter(code) {
+  try {
+    if (typeof code !== 'string') return null;
+    code = code.trim();
+    if (code.length > LETTER_MAX_LEN || !code.startsWith(LETTER_PREFIX)) return null;
+    const body = code.slice(LETTER_PREFIX.length);
+    if (!/^[A-Za-z0-9_-]+$/.test(body)) return null;
+    const o = JSON.parse(b64urlDecode(body));
+    if (!isObj(o) || o.v !== 2) return null;
+    if (!num(o.at) || o.at <= 0) return null;
+    if (o.from != null && typeof o.from !== 'string') return null;
+    if (!isPalette(o.palette)) return null;
+    if (o.note != null && typeof o.note !== 'string') return null;
+    // незнакомый сувенир (из будущих версий) — просто без сувенира; не строка — мусор
+    if (o.souvenir != null && typeof o.souvenir !== 'string') return null;
+    let visit = null;
+    if (o.visit != null) {
+      visit = cleanVisit(o.visit);
+      if (!visit) return null;
+    }
+    let focus = null;
+    if (o.focus != null) {
+      if (!isObj(o.focus) || !intIn(o.focus.n, 1, FOCUS_IN_LETTER_MAX) || !isDay(o.focus.day)) return null;
+      focus = { n: o.focus.n, day: o.focus.day };
+    }
+    const lineage = { partner: null, guests: [], brood: { tadpoles: 0, froglets: 0 }, eggs: false };
+    if (o.lineage != null) {
+      const l = o.lineage;
+      if (!isObj(l)) return null;
+      if (l.partner != null && (typeof l.partner !== 'string' || !ID_RE.test(l.partner))) return null;
+      lineage.partner = l.partner ?? null;
+      if (l.guests != null) {
+        if (!Array.isArray(l.guests) || l.guests.length > LINEAGE_GUESTS_MAX) return null;
+        if (!l.guests.every((id) => typeof id === 'string' && ID_RE.test(id))) return null;
+        lineage.guests = [...new Set(l.guests)];
+      }
+      if (l.brood != null) {
+        if (!isObj(l.brood)) return null;
+        for (const k of ['tadpoles', 'froglets']) {
+          if (l.brood[k] == null) continue;
+          if (!intIn(l.brood[k], 0, KIDS_MAX)) return null;
+          lineage.brood[k] = l.brood[k];
+        }
+      }
+      if (l.eggs != null && typeof l.eggs !== 'boolean') return null;
+      lineage.eggs = l.eggs === true;
+    }
+    return {
+      v: 2,
+      lid: `l${Math.floor(o.at).toString(36)}-${seedFrom(body).toString(36)}`,
+      at: o.at,
+      from: cleanName(o.from),
+      palette: o.palette,
+      note: cleanNote(o.note),
+      souvenir: SOUVENIRS.includes(o.souvenir) ? o.souvenir : null,
+      visit,
+      focus,
+      lineage,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Что за код вставили в поле «Открыть письмо или подарок».
+export function codeKind(code) {
+  if (decodeLetter(code)) return 'letter';
+  if (decodeVisit(code)) return 'visit';
+  if (decodeGift(code)) return 'gift';
+  return null;
+}
+
+// Визит из pendingVisit.code: и POND1, и POND2 (снимок пруда в письме). null — визита нет.
+export function visitFromCode(code) {
+  return decodeVisit(code) ?? decodeLetter(code)?.visit ?? null;
+}
+
+// Весточки о подаренных лягушатах из родословной письма.
+function lineageNews(s, letter, now) {
+  const album = s.family?.album ?? [];
+  const gifted = new Map(album.filter((e) => e?.kind === 'gifted').map((e) => [e.id, e]));
+  const { partner, guests, brood, eggs } = letter.lineage;
+  const kids = brood.tadpoles + brood.froglets;
+  const news = [...newsOf(s)];
+  const rank = (st) => NEWS_STATUSES.indexOf(st);
+  const consider = (id, status) => {
+    const e = gifted.get(id);
+    if (!e) return;
+    // та же новость повторно не добавляется; «пара» после «родителей» — тоже (это шаг назад)
+    if (news.some((n) => n.kind === 'lineage' && n.who === id && rank(n.status) >= rank(status))) return;
+    news.push({
+      id: `${id}-${status}`, at: now, kind: 'lineage', who: id, name: e.name ?? '', nameSeed: e.nameSeed, palette: e.palette,
+      status, friend: letter.from, kids, eggs,
+    });
+  };
+  if (partner) consider(partner, kids > 0 || eggs ? 'parent' : 'partner');
+  for (const id of guests) if (id !== partner) consider(id, 'guest');
+  return news.length === newsOf(s).length ? s : { ...s, news: news.slice(-NEWS_MAX) };
+}
+
+// Открыть письмо. { state, letter } или { state, error: 'invalid' | 'duplicate' }. Статы не меняются.
+export function openLetter(s, code, now = Date.now()) {
+  const letter = decodeLetter(code);
+  if (!letter) return { state: s, error: 'invalid' };
+  const mail = mailOf(s);
+  if (mail.seen.includes(letter.lid)) return { state: s, error: 'duplicate' };
+  const entry = {
+    lid: letter.lid, at: now, sentAt: letter.at, from: letter.from, palette: letter.palette,
+    note: letter.note, souvenir: letter.souvenir, focusN: letter.focus?.n ?? 0,
+  };
+  let out = {
+    ...s,
+    mail: { ...mail, received: [...mail.received, entry].slice(-RECEIVED_MAX), seen: [...mail.seen, letter.lid].slice(-SEEN_MAX) },
+  };
+  if (letter.souvenir) {
+    const shelf = Array.isArray(s.shelf) ? s.shelf : [];
+    out.shelf = [...shelf, { kind: letter.souvenir, from: letter.from, at: now, lid: letter.lid }].slice(-SHELF_MAX);
+  }
+  if (letter.focus && Math.abs(now - letter.at) <= BUDDY_FRESH) {
+    out.buddy = { name: letter.from, palette: letter.palette, n: letter.focus.n, until: now + BUDDY_FOR };
+  }
+  out = lineageNews(out, letter, now);
+  return { state: out, letter };
+}
+
+// Расписание весточек ушедшего лягушонка: [{ k, at, tpl }], k = 1..WANDER_PER.
+function wanderPlan(e) {
+  const seed = seedFrom(e.id);
+  const out = [];
+  let t = e.at + WANDER_FIRST;
+  for (let k = 1; k <= WANDER_PER; k++) {
+    if (k > 1) t += WANDER_GAP + (mix(seed + k * 7919) % WANDER_SPREAD);
+    out.push({ k, at: t, tpl: 1 + (mix(seed ^ (k * 104729)) % WANDER_TPL) });
+  }
+  return out;
+}
+
+// В update (после todosTick): весточки от ушедших в большой мир лягушат.
+// Пропущенные за время отсутствия добавляются с их настоящим at, но не больше WANDER_PER_TICK самых свежих за раз;
+// newsAt — граница уже разобранного, чтобы отброшенные не всплыли следующим тиком.
+export function newsTick(s, now = Date.now()) {
+  const from = num(s.newsAt) ? s.newsAt : -Infinity;
+  const news = newsOf(s);
+  const have = new Set(news.map((n) => n.id));
+  const fresh = [];
+  const left = (s.family?.album ?? []).filter((e) => e?.kind === 'released' && num(e.at) && typeof e.id === 'string').slice(-WANDER_WINDOW);
+  for (const e of left) {
+    for (const p of wanderPlan(e)) {
+      const id = `${e.id}-w${p.k}`;
+      if (p.at > from && p.at <= now && !have.has(id)) {
+        fresh.push({ id, at: p.at, kind: 'wander', who: e.id, name: e.name ?? '', nameSeed: e.nameSeed, palette: e.palette, tpl: p.tpl });
+      }
+    }
+  }
+  if (!fresh.length) return s.newsAt === now ? s : { ...s, newsAt: now };
+  fresh.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+  const add = fresh.slice(-WANDER_PER_TICK);
+  const all = [...news, ...add].sort((a, b) => a.at - b.at);
+  return { ...s, news: all.slice(-NEWS_MAX), newsAt: now };
+}
+
+// Есть ли непрочитанные весточки (для UI).
+export const unreadNews = (s) => newsOf(s).filter((n) => n.at > (num(s.newsSeenAt) ? s.newsSeenAt : 0));
+
+Object.assign(actions, {
+  // UI собрал письмо и показал/скопировал код
+  letterSent(s) {
+    const mail = mailOf(s);
+    return { ...s, mail: { ...mail, sent: mail.sent + 1 } };
+  },
+  seenNews(s) {
+    return { ...s, newsSeenAt: s.last };
+  },
+  // убрать сувенир с полочки (по at; lid — необязательное уточнение)
+  removeSouvenir(s, { at, lid } = {}) {
+    const shelf = Array.isArray(s.shelf) ? s.shelf : [];
+    const i = shelf.findIndex((x) => x.at === at && (lid == null || x.lid === lid));
+    if (i < 0) return s;
+    return { ...s, shelf: shelf.filter((_, j) => j !== i) };
+  },
+});
+
+// ---- чистка полей почты при импорте
+function cleanPost(raw, now) {
+  const time = (v) => num(v) && v > 0 && v <= now + HOUR;
+  const lidOk = (v) => typeof v === 'string' && ID_RE.test(v);
+  const mail = newMail();
+  const m = isObj(raw.mail) ? raw.mail : {};
+  if (Array.isArray(m.received)) {
+    for (const r of m.received.slice(-RECEIVED_MAX)) {
+      if (!isObj(r) || !lidOk(r.lid) || !time(r.at) || !num(r.sentAt) || r.sentAt <= 0 || !isPalette(r.palette)) continue;
+      mail.received.push({
+        lid: r.lid, at: r.at, sentAt: r.sentAt, from: cleanName(r.from), palette: r.palette, note: cleanNote(r.note),
+        souvenir: SOUVENIRS.includes(r.souvenir) ? r.souvenir : null, focusN: intIn(r.focusN, 0, FOCUS_IN_LETTER_MAX) ? r.focusN : 0,
+      });
+    }
+  }
+  if (Array.isArray(m.seen)) mail.seen = [...new Set(m.seen.filter(lidOk))].slice(-SEEN_MAX);
+  if (num(m.sent)) mail.sent = Math.max(0, Math.floor(m.sent));
+  const shelf = [];
+  if (Array.isArray(raw.shelf)) {
+    for (const x of raw.shelf.slice(-SHELF_MAX)) {
+      if (isObj(x) && SOUVENIRS.includes(x.kind) && time(x.at) && lidOk(x.lid)) shelf.push({ kind: x.kind, from: cleanName(x.from), at: x.at, lid: x.lid });
+    }
+  }
+  let buddy = null;
+  const b = raw.buddy;
+  if (isObj(b) && isPalette(b.palette) && intIn(b.n, 1, FOCUS_IN_LETTER_MAX) && num(b.until) && b.until > now && b.until <= now + BUDDY_FOR) {
+    buddy = { name: cleanName(b.name), palette: b.palette, n: b.n, until: b.until };
+  }
+  const news = [];
+  const ids = new Set();
+  if (Array.isArray(raw.news)) {
+    for (const n of raw.news.slice(-NEWS_MAX)) {
+      if (!isObj(n) || typeof n.id !== 'string' || !NEWS_ID_RE.test(n.id) || ids.has(n.id) || !time(n.at)) continue;
+      if (!lidOk(n.who) || !isPalette(n.palette)) continue;
+      const e = { id: n.id, at: n.at, kind: n.kind, who: n.who, name: cleanName(n.name), nameSeed: isSeed(n.nameSeed) ? n.nameSeed : seedFrom(n.who), palette: n.palette };
+      if (n.kind === 'lineage') {
+        if (!NEWS_STATUSES.includes(n.status)) continue;
+        Object.assign(e, { status: n.status, friend: cleanName(n.friend), kids: intIn(n.kids, 0, KIDS_MAX * 2) ? n.kids : 0, eggs: n.eggs === true });
+      } else if (n.kind === 'wander') {
+        if (!intIn(n.tpl, 1, WANDER_TPL)) continue;
+        e.tpl = n.tpl;
+      } else continue;
+      ids.add(n.id);
+      news.push(e);
+    }
+  }
+  const clampT = (v) => (num(v) && v >= 0 ? Math.min(v, now) : null);
+  return { mail, shelf, buddy, news, newsSeenAt: clampT(raw.newsSeenAt) ?? 0, newsAt: clampT(raw.newsAt) };
 }

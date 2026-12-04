@@ -288,18 +288,6 @@
   "popup_family_gift": {
     "message": "Подарить можно на новой вкладке"
   },
-  "options_gift": {
-    "message": "Подарок от друга"
-  },
-  "options_gift_about": {
-    "message": "Если несколько дней подряд лягушка сыта и в духе, к ней может приплыть пара. Потом будут икра, головастики и лягушата — они сутки сидят у края пруда и уходят в большой мир. Перед уходом лягушонка можно подарить другу кодом (на новой вкладке). Основная лягушка остаётся при тебе всегда."
-  },
-  "options_gift_placeholder": {
-    "message": "Вставь код вида FROG1.…"
-  },
-  "options_gift_accept": {
-    "message": "Принять"
-  },
   "options_gift_file": {
     "message": "Открыть файл .froggo"
   },
@@ -840,56 +828,8 @@
   "popup_postcard_failed": {
     "message": "Не нарисовалось. Кисточка утонула."
   },
-  "popup_invite": {
-    "message": "Пригласить в гости"
-  },
-  "popup_invite_hint": {
-    "message": "Код для друга: моя лягушка приплывёт к нему в пруд"
-  },
-  "popup_invite_copy": {
-    "message": "Копировать"
-  },
-  "popup_invite_copied": {
-    "message": "Скопировано. Отправь другу."
-  },
-  "popup_invite_about": {
-    "message": "Друг вставит код в настройках → «Принять гостей»."
-  },
-  "popup_invite_failed": {
-    "message": "Код не собрался. Кажется, я задремала."
-  },
   "options_visit": {
     "message": "В гости к пруду друга"
-  },
-  "options_visit_about": {
-    "message": "Обменяйтесь кодами: лягушка друга (с парой и малышами) приплывёт на своей кувшинке, посидит минутку, помашет и уплывёт домой. В твоём пруду ничего не меняется — просто в гости."
-  },
-  "options_visit_invite": {
-    "message": "Пригласить в гости"
-  },
-  "options_visit_invite_make": {
-    "message": "Сделать код"
-  },
-  "options_visit_invite_hint": {
-    "message": "Отправь код другу — по нему моя лягушка приплывёт к нему на новую вкладку."
-  },
-  "options_visit_copy": {
-    "message": "Копировать"
-  },
-  "options_visit_copied": {
-    "message": "Скопировано. Отправляй — пойду собирать кувшинку."
-  },
-  "options_visit_invite_failed": {
-    "message": "Код не собрался. Кажется, я задремала."
-  },
-  "options_visit_accept": {
-    "message": "Принять гостей"
-  },
-  "options_visit_placeholder": {
-    "message": "Вставь код POND1.… от друга"
-  },
-  "options_visit_accept_btn": {
-    "message": "Позвать в пруд"
   },
   "options_visit_err_invalid": {
     "message": "Это не похоже на код гостей. Проверь, что скопировано целиком."
@@ -1040,5 +980,529 @@
   },
   "visit_friend": {
     "message": "Лягушка друга"
+  },
+  "news_wander_1": {
+    "message": "$1 пишет: тут камыши выше головы. Квакаю шёпотом, чтобы не будить уток.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_2": {
+    "message": "$1 пишет: в новом пруду каждую ночь купается луна.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_3": {
+    "message": "$1 передаёт привет! Тут живёт улитка, у неё домик больше моего. Дружим.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_4": {
+    "message": "$1 пишет: по утрам считаю облака. Пока рекорд — семь.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_5": {
+    "message": "От $1: «Комары тут медленные. Жизнь удалась».",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_6": {
+    "message": "$1 пишет: дождь здесь тёплый, как суп. Сижу под листом и слушаю.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_7": {
+    "message": "$1 пишет: по вечерам квакаем хором. Я во втором ряду.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_8": {
+    "message": "$1 сообщает: местная стрекоза по выходным катает всех желающих. Рекомендую.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_9": {
+    "message": "$1 пишет: у меня теперь свой камень. Тёплый. Горжусь.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_10": {
+    "message": "От $1: «Бобры строят дом. Помогаю — в основном советами».",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_11": {
+    "message": "$1 пишет: ловлю мух и вспоминаю наши вкладки. Вкуснее не было.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_12": {
+    "message": "$1 пишет: звёзды в воде похожи на икру. Не ем, только смотрю.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_13": {
+    "message": "$1 шлёт привет и одну очень круглую гальку (мысленно, но от души).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_14": {
+    "message": "$1 пишет: тут цапля, но мы договорились. Она в своём углу, я — в своём.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_15": {
+    "message": "От $1: «Утром такой туман, что прыгаю наугад. Пока везёт».",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_16": {
+    "message": "$1 пишет: всё хорошо. Просто хотелось сказать «ква».",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_lineage_guest": {
+    "message": "$1 гостит в пруду, где живёт $2, и потихоньку растёт.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "friend": {
+        "content": "$2"
+      }
+    }
+  },
+  "news_lineage_partner": {
+    "message": "$1 и $2 теперь пара!",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "friend": {
+        "content": "$2"
+      }
+    }
+  },
+  "news_lineage_parent": {
+    "message": "$1 и $2 теперь родители! $3",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "friend": {
+        "content": "$2"
+      },
+      "brood": {
+        "content": "$3"
+      }
+    }
+  },
+  "news_lineage_eggs": {
+    "message": "У них в пруду икра."
+  },
+  "news_lineage_kids": {
+    "message": "Малышей в пруду: $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_friend_anon": {
+    "message": "лягушка друга"
+  },
+  "status_buddy": {
+    "message": "Рядом дремлет $1. Фокусов у неё сегодня: $2. Сидим вдвоём.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_buddy_anon": {
+    "message": "Рядом дремлет лягушка друга. Фокусов у неё сегодня: $2. Сидим вдвоём.",
+    "placeholders": {
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_shelf_from": {
+    "message": "от лягушки $1 · $2",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_shelf_anon": {
+    "message": "от друга · $1",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "souvenir_shell": {
+    "message": "Ракушка"
+  },
+  "souvenir_pebble": {
+    "message": "Камешек на счастье"
+  },
+  "souvenir_feather": {
+    "message": "Пёрышко"
+  },
+  "souvenir_acorn": {
+    "message": "Жёлудь"
+  },
+  "souvenir_bottle": {
+    "message": "Бутылочка с запиской"
+  },
+  "souvenir_clover": {
+    "message": "Клевер-четырёхлистник"
+  },
+  "newtab_buddy_sign": {
+    "message": "$1 · фокусов: $2",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_buddy_anon": {
+    "message": "Друг"
+  },
+  "newtab_letter_kicker": {
+    "message": "Почта пруда"
+  },
+  "newtab_letter_from": {
+    "message": "Письмо от лягушки $1",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_letter_anon": {
+    "message": "Письмо от друга"
+  },
+  "newtab_letter_gift_hint": {
+    "message": "Лежал в конверте. Отправится на полочку."
+  },
+  "newtab_letter_buddy": {
+    "message": "$1: сегодня фокусов — $2. Пусть немного подремлет рядом с твоей лягушкой.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_letter_close": {
+    "message": "Клик в любом месте — закрыть"
+  },
+  "newtab_letter_close_shelf": {
+    "message": "Клик в любом месте — и сувенир отправится на полочку"
+  },
+  "newtab_news_title": {
+    "message": "Весточки"
+  },
+  "newtab_news_more": {
+    "message": "и ещё $1 — в альбоме",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_news_read": {
+    "message": "Прочитано"
+  },
+  "letter_about": {
+    "message": "Короткая записка и маленький гостинец из пруда. Код передай другу как удобно — в чате, почтой, на бумажке."
+  },
+  "letter_note": {
+    "message": "Записка"
+  },
+  "letter_note_placeholder": {
+    "message": "Пара слов, если хочется…"
+  },
+  "letter_souvenir": {
+    "message": "Сувенир"
+  },
+  "letter_souvenir_none": {
+    "message": "Без сувенира"
+  },
+  "letter_souvenir_shell": {
+    "message": "Ракушка"
+  },
+  "letter_souvenir_pebble": {
+    "message": "Камешек"
+  },
+  "letter_souvenir_feather": {
+    "message": "Пёрышко"
+  },
+  "letter_souvenir_acorn": {
+    "message": "Жёлудь"
+  },
+  "letter_souvenir_bottle": {
+    "message": "Бутылочка"
+  },
+  "letter_souvenir_clover": {
+    "message": "Клевер"
+  },
+  "letter_pond": {
+    "message": "Показать пруд"
+  },
+  "letter_pond_hint": {
+    "message": "Твоя лягушка с семьёй на минутку заглянут на новую вкладку друга"
+  },
+  "letter_focus": {
+    "message": "Сегодня фокусов: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "letter_focus_hint": {
+    "message": "Твоя лягушка пару часов подремлет рядом с их лягушкой, с табличкой"
+  },
+  "letter_fold": {
+    "message": "Сложить письмо"
+  },
+  "letter_code": {
+    "message": "Код письма"
+  },
+  "letter_copy": {
+    "message": "Копировать"
+  },
+  "letter_ready": {
+    "message": "Письмо готово. Скопируй и отправь другу."
+  },
+  "letter_copied": {
+    "message": "Скопировано. Друг вставит его в настройках → «Почта пруда»."
+  },
+  "letter_failed": {
+    "message": "Не получилось сложить письмо. Попробуй чуть позже."
+  },
+  "popup_letter": {
+    "message": "Письмо другу"
+  },
+  "popup_letter_hint": {
+    "message": "Записка и сувенир из пруда — кодом, который можно отправить"
+  },
+  "popup_letter_failed": {
+    "message": "Форма письма не загрузилась."
+  },
+  "popup_news": {
+    "message": "Весточка от лягушонка $1",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_news_more": {
+    "message": "Весточки: $1 и ещё $2",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "more": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_news_anon": {
+    "message": "Весточка из большого мира"
+  },
+  "popup_buddy_anon": {
+    "message": "лягушка друга"
+  },
+  "popup_news_hint": {
+    "message": "Прочитать в альбоме"
+  },
+  "options_mail": {
+    "message": "Почта пруда"
+  },
+  "options_mail_about": {
+    "message": "Письма, визиты и лягушата от друзей приходят кодом. Никаких серверов: код — это и есть всё письмо."
+  },
+  "options_mail_open": {
+    "message": "Открыть письмо или подарок"
+  },
+  "options_mail_placeholder": {
+    "message": "Вставь код: POND2.…, POND1.… или FROG1.…"
+  },
+  "options_mail_open_btn": {
+    "message": "Открыть"
+  },
+  "options_mail_write": {
+    "message": "Написать письмо"
+  },
+  "options_mail_letter_done": {
+    "message": "Письмо от лягушки $1 открыто — смотри новую вкладку.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_mail_letter_done_anon": {
+    "message": "Письмо открыто — смотри новую вкладку."
+  },
+  "options_mail_err_invalid": {
+    "message": "Письмо помялось — часть кода потерялась. Проверь, что скопировано целиком, или попроси прислать ещё раз."
+  },
+  "options_mail_err_duplicate": {
+    "message": "Это письмо уже открыто. Его сувенир — на полочке в альбоме."
+  },
+  "options_mail_err_failed": {
+    "message": "Не вышло открыть письмо. Попробуй ещё раз чуть позже."
+  },
+  "options_mail_err_unknown": {
+    "message": "Это не похоже на почту пруда. Коды начинаются с POND2., POND1. или FROG1."
+  },
+  "album_mail_title": {
+    "message": "Почта пруда"
+  },
+  "album_mail_count": {
+    "message": "Писем получено: $1 · отправлено: $2",
+    "placeholders": {
+      "received": {
+        "content": "$1"
+      },
+      "sent": {
+        "content": "$2"
+      }
+    }
+  },
+  "album_shelf_title": {
+    "message": "Полочка"
+  },
+  "album_shelf_empty": {
+    "message": "Полочка пока пустая. Сувениры приходят в письмах от друзей."
+  },
+  "album_shelf_from": {
+    "message": "От лягушки $1 · $2",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "album_shelf_from_anon": {
+    "message": "От друга · $1",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "album_news_title": {
+    "message": "Весточки"
+  },
+  "album_news_empty": {
+    "message": "Весточек пока нет. Лягушата, ушедшие в большой мир, иногда пишут."
+  },
+  "album_news_someone": {
+    "message": "лягушонок"
+  },
+  "album_news_wander": {
+    "message": "$1 передаёт привет издалека.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "album_news_lineage": {
+    "message": "о твоём лягушонке · $1",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "album_badges_name_letters_5": {
+    "message": "Друг по переписке"
+  },
+  "album_badges_hint_letters_5": {
+    "message": "Открыть 5 писем от друзей"
+  },
+  "album_badges_name_shelf_6": {
+    "message": "Собиратель"
+  },
+  "album_badges_hint_shelf_6": {
+    "message": "Получить 6 сувениров"
+  },
+  "album_badges_name_lineage": {
+    "message": "Родословная"
+  },
+  "album_badges_hint_lineage": {
+    "message": "Получить весточку о подаренном лягушонке"
   }
 }

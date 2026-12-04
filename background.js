@@ -1,14 +1,17 @@
 import {
   newState, advance, actions, needsAttention, isNight, inFocus, nightCheck, isZombie, markSleep, importState,
   familyTick, giftFroglet, acceptGift, decodeGift, todosTick, badgesTick,
+  newsTick, openLetter, decodeLetter,
 } from './state.js';
 import { drawFrog, faceFor } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
 const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift', 'rename',
-  'addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge'];
+  'addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge',
+  'openLetter', 'letterSent', 'seenNews', 'removeSouvenir'];
 // v0.6: действия с параметрами — получают сообщение целиком, ответ — новое состояние
-const WITH_ARGS = ['addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge'];
+const WITH_ARGS = ['addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge',
+  'letterSent', 'seenNews', 'removeSouvenir'];
 
 // Все записи состояния идут через эту очередь, чтобы закрытие вкладки
 // и клик в попапе не затёрли друг друга.
@@ -27,6 +30,8 @@ function update(fn) {
     s = familyTick(s, now);
     // дела: сделанные вчера — убрать, кончился фокус — забыть задачу
     s = todosTick(s, now);
+    // весточки от ушедших в большой мир лягушат — по меткам времени
+    s = newsTick(s, now);
     s = (await fn(s)) ?? s;
     // достижения: учёт ночей/утр и новые значки (после действия — оно тоже считается)
     s = badgesTick(s, now);
@@ -228,6 +233,23 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       return r.state;
     }).then(
       (state) => reply(out.error ? { error: out.error } : type === 'giftFroglet' ? { state, gift: out.gift } : { state }),
+      () => reply({ error: 'failed' }),
+    );
+    return true;
+  }
+  // письмо: { state, letter } или { error: 'invalid' | 'duplicate' }
+  if (type === 'openLetter') {
+    if (!decodeLetter(msg.code)) {
+      reply({ error: 'invalid' }); // мусор — до очереди, состояние не трогаем
+      return false;
+    }
+    const out = {};
+    update((s) => {
+      const r = openLetter(s, msg.code, s.last);
+      Object.assign(out, r);
+      return r.state;
+    }).then(
+      (state) => reply(out.error ? { error: out.error } : { state, letter: out.letter }),
       () => reply({ error: 'failed' }),
     );
     return true;

@@ -131,7 +131,7 @@ test('гость стал парой (приоритетнее заботы), ar
   s = upd(s, T0 + 3 * D, false);
   assert.equal(s.family.guests.length, 0);
   // v5: пара наследует имя гостя (nameSeed из id гостя)
-  assert.deepEqual(s.family.partner, { arrivedAt: T0 + 10 * H, palette: 'rose', from: 'Петя', name: '', nameSeed: S.seedFrom('abc-1') });
+  assert.deepEqual(s.family.partner, { arrivedAt: T0 + 10 * H, palette: 'rose', from: 'Петя', name: '', nameSeed: S.seedFrom('abc-1'), origin: 'abc-1' });
   // и дальше по таймлайну от arrivedAt гостя
   assert.equal(s.family.lastClutchAt, T0 + 10 * H + CLUTCH_AFTER);
   // у неё уже есть пара — второй гость остаётся гостем

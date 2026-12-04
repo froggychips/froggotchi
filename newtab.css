@@ -211,3 +211,213 @@ body.reduced *, body.reduced *::before, body.reduced *::after {
   animation-duration: 0s !important;
   animation-iteration-count: 1 !important;
 }
+
+/* ---------- почта пруда (v0.7) ---------- */
+:root { --paper: #fbf6e4; --paper-ink: #1d2616; --wood: #9c7a52; --wood-dark: #74593a; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #e8e0c6; --wood: #806444; --wood-dark: #5c4630; }
+}
+
+/* полочка: коряга справа сверху под часами, сувениры стоят на ней */
+#shelf {
+  position: fixed;
+  top: 64px; right: 22px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 12px 8px;
+}
+#shelf[hidden] { display: none; }
+body.newyear #shelf { top: 108px; }
+#shelf::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 10px;
+  border: 2px solid #1d2616;
+  border-radius: 7px 5px 6px 8px;
+  background: linear-gradient(var(--wood), var(--wood-dark));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .14);
+  z-index: -1;
+}
+#shelf .souv {
+  display: block;
+  width: 36px; height: 38px;
+  padding: 0;
+  margin-bottom: -3px;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: default;
+  transition: transform .2s;
+}
+#shelf .souv:hover, #shelf .souv:focus-visible { transform: translateY(-3px); }
+#shelf .souv:focus-visible { outline: 1px solid var(--bar); outline-offset: 1px; border-radius: 6px; }
+#shelf .souv-emoji { display: block; line-height: 38px; text-align: center; }
+#shelf .souv.land { animation: souv-land .55s ease-out; }
+@keyframes souv-land {
+  0% { transform: translateY(-10px) scale(1.15, .85); }
+  40% { transform: translateY(0) scale(.9, 1.1); }
+  70% { transform: translateY(-3px) scale(1.04, .96); }
+  100% { transform: none; }
+}
+#shelf-tip {
+  position: fixed;
+  z-index: 5;
+  max-width: 230px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .16);
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+#shelf-tip[hidden] { display: none; }
+#shelf-tip p { margin: 0; overflow-wrap: anywhere; }
+#shelf-tip .tip-name { font-weight: 600; }
+#shelf-tip .tip-from { color: var(--muted); }
+#shelf-tip .tip-note { margin-top: 4px; font-style: italic; font-family: Georgia, "Iowan Old Style", serif; }
+
+/* весточки: бумажный листок у правого края */
+#news {
+  position: fixed;
+  top: 140px; right: 0;
+  z-index: 4;
+  color: var(--paper-ink);
+}
+#news[hidden] { display: none; }
+body.newyear #news { top: 184px; }
+#news .news-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 14px 6px 12px;
+  font: 500 12px system-ui, sans-serif;
+  color: inherit;
+  background: var(--paper);
+  border: 2px solid #1d2616;
+  border-right: 0;
+  border-radius: 9px 0 0 9px;
+  box-shadow: -2px 3px 10px rgba(0, 0, 0, .15);
+  transform: rotate(-3deg);
+  transform-origin: 100% 50%;
+  cursor: pointer;
+  transition: transform .2s;
+}
+#news .news-head::before {
+  content: "";
+  width: 14px; height: 11px;
+  border: 1.6px solid currentColor;
+  border-radius: 2px;
+  background: linear-gradient(to bottom right, transparent 46%, currentColor 48%, currentColor 54%, transparent 56%),
+              linear-gradient(to bottom left, transparent 46%, currentColor 48%, currentColor 54%, transparent 56%);
+  background-size: 100% 60%;
+  background-repeat: no-repeat;
+  opacity: .75;
+}
+#news .news-head:hover, #news .news-head:focus-visible { transform: rotate(-1deg) translateX(-3px); }
+#news .news-head b {
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #1d2616;
+  color: var(--paper);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+#news.open {
+  width: min(300px, 80vw);
+  box-sizing: border-box;
+  padding: 0 12px 10px;
+  background: var(--paper);
+  border: 2px solid #1d2616;
+  border-right: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: -4px 6px 22px rgba(0, 0, 0, .2);
+}
+#news.open .news-head { transform: none; box-shadow: none; border: 0; padding: 8px 0 4px; margin: 0; font-weight: 600; background: none; }
+#news ul { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#news li { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.35; }
+#news li canvas { flex: none; margin-top: 1px; }
+#news li p { margin: 0; overflow-wrap: anywhere; }
+#news li time { font-size: 10.5px; opacity: .55; }
+#news li.lineage { padding: 5px 6px; margin: 0 -6px; border-radius: 8px; background: rgba(120, 160, 80, .18); }
+#news .news-more { margin: 0 0 8px; font-size: 11px; opacity: .6; }
+#news .news-read {
+  font: 500 12px system-ui, sans-serif;
+  color: var(--paper);
+  background: #1d2616;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+/* карточка письма: бумажная, по центру; клик в любом месте или Esc — закрыть */
+#letter {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 16vh;
+  background: rgba(12, 24, 20, .16);
+  cursor: pointer;
+  animation: letter-fade .3s ease-out;
+}
+#letter[hidden] { display: none; }
+#letter.closing { opacity: 0; transition: opacity .2s; }
+.letter-card {
+  width: min(400px, 86vw);
+  box-sizing: border-box;
+  padding: 18px 22px 14px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 2.5px solid #1d2616;
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .25);
+  transform: rotate(-1.2deg);
+  animation: letter-in .55s cubic-bezier(.2, .9, .3, 1.15);
+  /* лёгкая «почтовая» кайма */
+  background-image: repeating-linear-gradient(135deg, rgba(198, 74, 74, .5) 0 8px, transparent 8px 16px, rgba(70, 120, 160, .5) 16px 24px, transparent 24px 32px);
+  background-size: 100% 6px;
+  background-repeat: no-repeat;
+}
+@keyframes letter-in {
+  from { transform: translateY(40px) rotate(-7deg) scale(.92); opacity: 0; }
+  to { transform: rotate(-1.2deg); opacity: 1; }
+}
+@keyframes letter-fade { from { opacity: 0; } }
+.letter-card p { margin: 0; overflow-wrap: anywhere; }
+.letter-top { display: flex; gap: 12px; align-items: center; }
+.letter-top canvas { flex: none; }
+.letter-kicker { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .55; }
+.letter-card h2 { margin: 2px 0 0; font-size: 19px; font-weight: 650; overflow-wrap: anywhere; }
+.letter-note {
+  margin: 12px 0 0 !important;
+  font: italic 16px/1.45 Georgia, "Iowan Old Style", serif;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid rgba(29, 38, 22, .25);
+}
+.letter-gift { display: flex; gap: 12px; align-items: center; margin-top: 14px; }
+.letter-stamp {
+  flex: none;
+  line-height: 0;
+  padding: 5px;
+  border: 2px dashed rgba(29, 38, 22, .4);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .45);
+}
+.letter-gift-name { font-weight: 600; }
+.letter-gift-hint, .letter-buddy { font-size: 12.5px; opacity: .7; }
+.letter-buddy { margin-top: 10px !important; }
+.letter-hint { margin-top: 14px !important; font-size: 11px; opacity: .5; text-align: center; }
+.souv-fly { position: fixed; z-index: 7; pointer-events: none; line-height: 0; }
+/* общее правило canvas { position: fixed } — не для холстов внутри карточек и полочки */
+#shelf canvas, #news canvas, #letter canvas { position: static; }

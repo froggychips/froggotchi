@@ -60,3 +60,46 @@ h1 { font-size: 22px; margin: 0 0 2px; }
 .bdg .prog { width: 70%; height: 4px; margin-top: 6px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--muted) 22%, transparent); }
 .bdg .prog i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
 .bdg .prog-n { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* почта пруда: полочка сувениров и весточки */
+.mail { margin-top: 36px; }
+.sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.mail h2 { font-size: 18px; margin: 0; }
+.sub-title { font-size: 14px; margin: 16px 0 8px; }
+.quiet { margin: 0; color: var(--muted); font-size: 13px; }
+
+.shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.shelf-item {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+  padding: 12px 10px 10px; border-radius: 14px; background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--muted) 30%, transparent);
+}
+.shelf-icon {
+  width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 70%, color-mix(in srgb, var(--accent) 22%, transparent) 0 55%, transparent 56%);
+}
+.shelf-icon .emoji { font-size: 32px; line-height: 1; }
+.shelf-item h4 { margin: 0; font-size: 13.5px; }
+.shelf-item .from { margin: 0; font-size: 11.5px; color: var(--muted); }
+.shelf-item .note {
+  margin: 6px 0 0; padding: 5px 8px; max-width: 100%; box-sizing: border-box;
+  font-size: 12.5px; line-height: 1.3; font-style: italic; overflow-wrap: anywhere;
+  background: color-mix(in srgb, #f7e9b8 55%, transparent); border-radius: 6px; transform: rotate(-1deg);
+}
+.shelf-item .note::before { content: "\201C"; }
+.shelf-item .note::after { content: "\201D"; }
+@media (prefers-color-scheme: dark) { .shelf-item .note { background: rgba(247, 233, 184, .12); } }
+
+.news { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.news-item {
+  display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px 8px 8px;
+  border-radius: 12px; background: var(--card); border: 1.5px solid color-mix(in srgb, var(--muted) 25%, transparent);
+}
+.news-frog { flex: none; width: 36px; height: 36px; }
+.news-body { min-width: 0; }
+.news-text { margin: 0; font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.news-meta { color: var(--muted); font-size: 11px; }
+.news-item.lineage { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.news-item.lineage .news-meta { color: var(--accent); font-weight: 600; }
+.news-item.lineage .news-meta::before { content: "\1F333  "; }
+.news-item.fresh { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }

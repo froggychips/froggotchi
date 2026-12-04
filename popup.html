@@ -64,6 +64,7 @@
       <button id="todos" class="todos" data-i18n-title="popup_todos_hint" hidden></button>
       <footer>
         <span id="stats"></span>
+        <button id="news" class="link news-line" data-i18n-title="popup_news_hint" hidden></button>
         <div class="foot-links">
           <button id="visit" class="link" data-i18n="popup_visit" data-i18n-title="popup_visit_hint"></button>
           <button id="moreBtn" class="link more-btn" data-i18n-title="popup_more" aria-expanded="false" aria-controls="more">&hellip;</button>
@@ -71,12 +72,9 @@
         <div id="more" class="more" hidden>
           <div class="more-row">
             <button id="postcard" class="small" data-i18n="popup_postcard" data-i18n-title="popup_postcard_hint"></button>
-            <button id="invite" class="small" data-i18n="popup_invite" data-i18n-title="popup_invite_hint"></button>
+            <button id="letter" class="small" data-i18n="popup_letter" data-i18n-title="popup_letter_hint" aria-expanded="false" aria-controls="letterBox"></button>
           </div>
-          <div id="inviteBox" class="invite-box" hidden>
-            <textarea id="inviteCode" rows="2" readonly spellcheck="false"></textarea>
-            <button id="inviteCopy" class="small" data-i18n="popup_invite_copy"></button>
-          </div>
+          <div id="letterBox" class="letter-box" hidden></div>
           <p id="moreMsg" class="more-msg" role="status" hidden></p>
         </div>
       </footer>

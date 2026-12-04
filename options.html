@@ -78,38 +78,19 @@
       <p id="msg" class="msg" role="status" hidden></p>
     </section>
 
-    <section>
-      <h2 data-i18n="options_gift"></h2>
-      <small class="hint" data-i18n="options_gift_about"></small>
-      <textarea id="giftCode" rows="3" spellcheck="false" autocomplete="off" data-i18n-placeholder="options_gift_placeholder"></textarea>
+    <section id="mail">
+      <h2 data-i18n="options_mail"></h2>
+      <small class="hint" data-i18n="options_mail_about"></small>
+      <h3 data-i18n="options_mail_open"></h3>
+      <textarea id="mailCode" rows="3" spellcheck="false" autocomplete="off" data-i18n-placeholder="options_mail_placeholder"></textarea>
       <div class="actions">
-        <button type="button" id="giftAccept" class="btn" data-i18n="options_gift_accept" disabled></button>
+        <button type="button" id="mailOpen" class="btn" data-i18n="options_mail_open_btn" disabled></button>
         <button type="button" id="giftFileBtn" class="btn ghost" data-i18n="options_gift_file"></button>
         <input type="file" id="giftFile" accept=".froggo,.txt,text/plain" hidden>
       </div>
-      <p id="giftMsg" class="msg" role="status" hidden></p>
-    </section>
-
-    <section>
-      <h2 data-i18n="options_visit"></h2>
-      <small class="hint" data-i18n="options_visit_about"></small>
-      <h3 data-i18n="options_visit_invite"></h3>
-      <div class="actions">
-        <button type="button" id="inviteMake" class="btn" data-i18n="options_visit_invite_make"></button>
-      </div>
-      <div id="inviteBox" class="code-box" hidden>
-        <textarea id="inviteCode" rows="3" readonly spellcheck="false"></textarea>
-        <div class="actions">
-          <button type="button" id="inviteCopy" class="btn small" data-i18n="options_visit_copy"></button>
-          <small data-i18n="options_visit_invite_hint"></small>
-        </div>
-      </div>
-      <h3 data-i18n="options_visit_accept"></h3>
-      <textarea id="visitCode" rows="3" spellcheck="false" autocomplete="off" data-i18n-placeholder="options_visit_placeholder"></textarea>
-      <div class="actions">
-        <button type="button" id="visitAccept" class="btn" data-i18n="options_visit_accept_btn" disabled></button>
-      </div>
-      <p id="visitMsg" class="msg" role="status" hidden></p>
+      <p id="mailMsg" class="msg" role="status" hidden></p>
+      <h3 data-i18n="options_mail_write"></h3>
+      <div id="letterForm" class="letter-form"></div>
     </section>
 
     <section>

@@ -1,5 +1,7 @@
-// Альбом: все, кто был в пруду — ушедшие лягушата, подаренные, гости, пары.
-// Данные — state.family.album (пишет background), страница только смотрит.
+// Альбом: все, кто был в пруду — ушедшие лягушата, подаренные, гости, пары;
+// почта пруда — полочка сувениров, весточки, счётчик писем; значки.
+// Данные — state.family.album, state.shelf/mail/news (пишет background), страница только смотрит
+// (кроме 'seenNews', когда весточки показались на экране).
 import { drawFrog } from './frog.js';
 // nameOf берём через пространство имён: альбом не падает, если в state.js его ещё нет
 import * as stateMod from './state.js';
@@ -119,6 +121,7 @@ const BADGE_ICON = {
   focus_week: '\u{1F9D8}', night_owl: '\u{1F989}', early_bird: '\u{1F426}', partner: '\u{1F49E}',
   gifted_3: '\u{1F381}', released_10: '\u{1F30A}', todos_50: '✅', all_done_7: '\u{1FAB7}',
   fly_record_30: '⚡', birthday: '\u{1F382}', zombie_slayer: '\u{1F9DF}', names: '\u{1F3F7}️',
+  letters_5: '\u2709\uFE0F', shelf_6: '\u{1F41A}', lineage: '\u{1F333}',
 };
 const BADGE_HUES = [95, 35, 200, 330, 160, 270, 15, 55];
 const msg = (key, fallback = '') => chrome.i18n.getMessage(key) || fallback;
@@ -182,4 +185,131 @@ renderBadges(state);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.state?.newValue) renderBadges(changes.state.newValue);
 });
-if (location.hash === '#badges') $('badges').scrollIntoView({ block: 'start' });
+
+// ---- почта пруда: полочка, весточки, счётчик писем ----
+// souvenirs.js и letter-form.js — лениво: без них сувениры рисуются эмодзи
+const [souvenirs, letterForm] = await Promise.all([
+  import('./souvenirs.js').catch(() => null),
+  import('./letter-form.js').catch(() => null),
+]);
+const SOUV_EMOJI = { shell: '\u{1F41A}', pebble: '\u{1FAA8}', feather: '\u{1FAB6}', acorn: '\u{1F330}', bottle: '\u{1F37E}', clover: '\u{1F340}' };
+function souvIcon(kind, size) {
+  if (letterForm?.souvenirIcon) return letterForm.souvenirIcon(kind, souvenirs, size);
+  const span = document.createElement('span');
+  span.className = 'souv-ico emoji';
+  span.setAttribute('aria-hidden', 'true');
+  span.textContent = SOUV_EMOJI[kind] || '\u{1F381}';
+  return span;
+}
+const tt = (key, subs, fallback = '') => chrome.i18n.getMessage(key, subs) || fallback;
+const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+
+function shelfCard(item, notes) {
+  const li = document.createElement('li');
+  li.className = 'shelf-item';
+  const kind = str(item.kind);
+  const icon = document.createElement('div');
+  icon.className = 'shelf-icon';
+  icon.append(souvIcon(kind, 40));
+  const h = document.createElement('h4');
+  h.textContent = tt(`letter_souvenir_${kind}`, undefined, kind);
+  const from = document.createElement('p');
+  from.className = 'from';
+  const when = num(item.at) ? day(item.at) : '';
+  from.textContent = str(item.from) ? t('album_shelf_from', [str(item.from), when]) : t('album_shelf_from_anon', [when]);
+  li.append(icon, h, from);
+  const note = notes.get(item.lid);
+  if (note) {
+    const q = document.createElement('p');
+    q.className = 'note';
+    q.textContent = note; // записка друга — только текстом
+    li.append(q);
+  }
+  return li;
+}
+
+// текст весточки: wander — шаблон по номеру, lineage — по статусу (строки logic)
+function newsText(n) {
+  const name = str(nameOf(n)) || t('album_news_someone'); // имя может быть только в nameSeed
+  if (n.kind === 'wander') return tt(`news_wander_${n.tpl}`, [name], t('album_news_wander', [name]));
+  const friend = str(n.friend) || t('news_friend_anon');
+  if (n.status === 'parent') {
+    // $3 — готовая фраза: малыши, если есть, иначе икра
+    const brood = num(n.kids) ? tt('news_lineage_kids', [String(n.kids)], String(n.kids)) : tt('news_lineage_eggs');
+    return tt('news_lineage_parent', [name, friend, brood]);
+  }
+  return tt(n.status === 'partner' ? 'news_lineage_partner' : 'news_lineage_guest', [name, friend]);
+}
+
+let newsSeenOnOpen = null; // что было прочитано при открытии: «новые» подсвечены до перезагрузки
+function newsItem(n) {
+  const li = document.createElement('li');
+  li.className = `news-item ${n.kind === 'lineage' ? 'lineage' : 'wander'}${n.at > newsSeenOnOpen ? ' fresh' : ''}`;
+  const c = document.createElement('canvas');
+  c.className = 'news-frog';
+  c.width = c.height = Math.round(36 * dpr);
+  c.setAttribute('aria-hidden', 'true');
+  try {
+    drawFrog(c.getContext('2d'), c.width, { lid: 0.3, brow: 0, mouth: 0.7, stage: n.kind === 'lineage' ? 'adult' : 'froglet', palette: n.palette });
+  } catch { /* незнакомая палитра — без портрета */ }
+  const body = document.createElement('div');
+  body.className = 'news-body';
+  const p = document.createElement('p');
+  p.className = 'news-text';
+  p.textContent = newsText(n);
+  const meta = document.createElement('small');
+  meta.className = 'news-meta';
+  meta.textContent = n.kind === 'lineage' ? t('album_news_lineage', [day(n.at)]) : day(n.at);
+  body.append(p, meta);
+  li.append(c, body);
+  return li;
+}
+
+let lastMail = null;
+function renderMail(state) {
+  const mail = state?.mail && typeof state.mail === 'object' ? state.mail : {};
+  const received = arr(mail.received);
+  const shelf = arr(state?.shelf);
+  const news = arr(state?.news).filter((n) => num(n.at));
+  const seenAt = num(state?.newsSeenAt) ? state.newsSeenAt : 0;
+  newsSeenOnOpen ??= seenAt;
+  const key = JSON.stringify([received.length, mail.sent ?? 0, shelf, news.map((n) => [n.id, n.at]), received.map((r) => r.lid)]);
+  if (key === lastMail) return;
+  lastMail = key;
+
+  const sent = num(mail.sent) ? Math.floor(mail.sent) : 0;
+  $('mailSub').textContent = t('album_mail_count', [String(received.length), String(sent)]);
+
+  const notes = new Map(received.filter((r) => str(r.note) && r.lid).map((r) => [r.lid, str(r.note)]));
+  const items = shelf.map((x, i) => ({ x, i })).sort((a, b) => (b.x.at ?? 0) - (a.x.at ?? 0) || b.i - a.i).map((o) => o.x);
+  $('shelf').replaceChildren(...items.map((x) => shelfCard(x, notes)));
+  $('shelf').hidden = !items.length;
+  $('shelfEmpty').hidden = !!items.length;
+
+  const list = [...news].sort((a, b) => b.at - a.at);
+  $('news').replaceChildren(...list.map(newsItem));
+  $('news').hidden = !list.length;
+  $('newsEmpty').hidden = !!list.length;
+  watchNews(list.some((n) => n.at > seenAt));
+}
+
+// весточки показались на экране — прочитаны (newtab перестанет показывать листок)
+let newsObserver = null;
+function watchNews(unread) {
+  if (!unread || newsObserver || typeof IntersectionObserver !== 'function') return;
+  newsObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    newsObserver.disconnect();
+    newsObserver = null;
+    Promise.resolve(chrome.runtime.sendMessage({ type: 'seenNews' })).catch(() => {});
+  }, { threshold: 0.3 });
+  newsObserver.observe($('news'));
+}
+
+renderMail(state);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.state?.newValue) renderMail(changes.state.newValue);
+});
+
+const JUMP = { '#badges': 'badges', '#news': 'newsTitle', '#shelf': 'shelfTitle', '#mail': 'mail' };
+if (JUMP[location.hash]) $(JUMP[location.hash]).scrollIntoView({ block: 'start' });

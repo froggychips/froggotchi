@@ -1,5 +1,5 @@
 // Настройки: лягушка на новой вкладке (по умолчанию — да), звуки (по умолчанию — нет),
-// резервная копия состояния в файл и обратно, приём лягушонка в подарок,
+// резервная копия состояния в файл и обратно, почта пруда (письма, визиты, подарки),
 // имя лягушки, тихий фон пруда (ambient.js) и ссылка на альбом.
 import { croak } from './sound.js';
 
@@ -210,102 +210,148 @@ $('confirmYes').onclick = async () => {
   }
 };
 
-// --- подарок от друга: код FROG1.… вставкой или файлом .froggo/.txt
-const giftMsg = $('giftMsg');
-const giftCode = $('giftCode');
-const giftShow = (text, err = false) => {
-  giftMsg.textContent = text;
-  giftMsg.classList.toggle('err', err);
-  giftMsg.hidden = false;
+// --- почта пруда: одно поле на всё — письмо POND2, визит POND1, лягушонок FROG1;
+// плюс форма «Написать письмо» (letter-form.js, та же, что в попапе).
+// state.js — через пространство имён и лениво: настройки не падают, если в нём ещё нет новых экспортов
+const stateMod = await import('./state.js').catch(() => ({}));
+const lang = (chrome.i18n.getUILanguage?.() || '').startsWith('ru') ? 'ru' : 'en';
+const mailMsg = $('mailMsg');
+const mailCode = $('mailCode');
+const mailShow = (text, err = false) => {
+  mailMsg.textContent = text;
+  mailMsg.classList.toggle('err', err);
+  mailMsg.hidden = false;
 };
-// код ищем в тексте: в файле или письме вокруг него может быть что угодно
-const findCode = (text) => String(text).match(/FROG1\.[A-Za-z0-9_-]+/)?.[0] ?? '';
+// код ищем в тексте: в файле или сообщении вокруг него может быть что угодно
+const findCode = (text) => String(text).match(/(?:POND2|POND1|FROG1)\.[A-Za-z0-9_-]+/)?.[0] ?? '';
 const GIFT_ERRORS = ['invalid', 'full', 'duplicate'];
+const LETTER_ERRORS = ['invalid', 'duplicate', 'failed'];
+const someone = () => t('options_gift_someone');
 
-giftCode.oninput = () => { $('giftAccept').disabled = !giftCode.value.trim(); giftMsg.hidden = true; };
+// 'letter' | 'visit' | 'gift' | null — codeKind из state.js, без него — по префиксу
+function kindOf(code) {
+  try {
+    if (typeof stateMod.codeKind === 'function') return stateMod.codeKind(code);
+    if (code.startsWith('FROG1.')) return 'gift'; // проверит фон
+    if (code.startsWith('POND1.') && typeof stateMod.decodeVisit === 'function' && stateMod.decodeVisit(code)) return 'visit';
+  } catch { /* битый код — ниже как мусор */ }
+  return null;
+}
+// понятная ошибка для кода, который не разобрался: по префиксу — старые тексты
+function badCode(code) {
+  if (code.startsWith('FROG1.')) return t('options_gift_err_invalid');
+  if (code.startsWith('POND1.')) return t('options_visit_err_invalid');
+  if (code.startsWith('POND2.')) return t('options_mail_err_invalid');
+  return t('options_mail_err_unknown');
+}
 
-async function acceptGift(text) {
+mailCode.oninput = () => { $('mailOpen').disabled = !mailCode.value.trim(); mailMsg.hidden = true; };
+
+// новая вкладка подхватит гостя/письмо, если они не старше 10 минут
+const openPond = () => chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
+
+async function acceptGift(code) {
+  const res = await chrome.runtime.sendMessage({ type: 'acceptGift', code });
+  if (!res || res.error) {
+    const e = GIFT_ERRORS.includes(res?.error) ? res.error : 'invalid';
+    mailShow(t(`options_gift_err_${e}`), true);
+    return false;
+  }
+  // подпись дарителя — у последнего принятого гостя
+  const guests = res.state?.family?.guests ?? [];
+  mailShow(t('options_gift_done', [guests[guests.length - 1]?.from || someone()]));
+  return true;
+}
+
+async function acceptVisit(code) {
+  let visit = null;
+  try { visit = stateMod.decodeVisit(code); } catch { visit = null; }
+  if (!visit) { mailShow(t('options_visit_err_invalid'), true); return false; }
+  await chrome.storage.local.set({ pendingVisit: { code, at: Date.now() } });
+  mailShow(t('options_visit_done', [visit.name || someone()]));
+  openPond();
+  return true;
+}
+
+async function openLetter(code) {
+  const res = await chrome.runtime.sendMessage({ type: 'openLetter', code });
+  if (!res || res.error || !res.letter) {
+    const e = LETTER_ERRORS.includes(res?.error) ? res.error : 'invalid';
+    mailShow(t(`options_mail_err_${e}`), true);
+    return false;
+  }
+  const { letter } = res;
+  const at = Date.now();
+  const pend = { pendingLetter: { lid: letter.lid, at } };
+  if (letter.visit) pend.pendingVisit = { code, at };
+  await chrome.storage.local.set(pend);
+  const from = typeof letter.from === 'string' ? letter.from.trim() : '';
+  mailShow(from ? t('options_mail_letter_done', [from]) : t('options_mail_letter_done_anon'));
+  openPond();
+  return true;
+}
+
+async function openCode(text) {
   const code = findCode(text) || String(text).trim();
   if (!code) return;
-  $('giftAccept').disabled = true;
+  $('mailOpen').disabled = true;
+  mailMsg.hidden = true;
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'acceptGift', code });
-    if (!res || res.error) {
-      const e = GIFT_ERRORS.includes(res?.error) ? res.error : 'invalid';
-      giftShow(t(`options_gift_err_${e}`), true);
-      return;
-    }
-    // подпись дарителя — у последнего принятого гостя
-    const guests = res.state?.family?.guests ?? [];
-    const from = guests[guests.length - 1]?.from || t('options_gift_someone');
-    giftShow(t('options_gift_done', [from]));
-    giftCode.value = '';
+    const kind = kindOf(code);
+    const ok = kind === 'letter' ? await openLetter(code)
+      : kind === 'visit' ? await acceptVisit(code)
+        : kind === 'gift' ? await acceptGift(code)
+          : (mailShow(badCode(code), true), false);
+    if (ok) mailCode.value = '';
   } catch (e) {
-    giftShow(`${t('options_gift_err_invalid')} ${e.message ?? ''}`.trim(), true);
+    mailShow(`${badCode(code)} ${e?.message ?? ''}`.trim(), true);
   } finally {
-    $('giftAccept').disabled = !giftCode.value.trim();
+    $('mailOpen').disabled = !mailCode.value.trim();
   }
 }
 
-$('giftAccept').onclick = () => acceptGift(giftCode.value);
-$('giftFileBtn').onclick = () => { giftMsg.hidden = true; $('giftFile').click(); };
+$('mailOpen').onclick = () => openCode(mailCode.value);
+mailCode.onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.shiftKey && mailCode.value.trim()) { e.preventDefault(); openCode(mailCode.value); }
+};
+$('giftFileBtn').onclick = () => { mailMsg.hidden = true; $('giftFile').click(); };
 $('giftFile').onchange = async () => {
   const file = $('giftFile').files[0];
   $('giftFile').value = '';
   if (!file) return;
-  // код короткий; большой файл — точно не подарок
-  if (file.size > 4096) { giftShow(t('options_gift_err_invalid'), true); return; }
+  // код короткий; большой файл — точно не письмо и не подарок
+  if (file.size > 8192) { mailShow(t('options_mail_err_unknown'), true); return; }
   const text = await file.text();
-  giftCode.value = findCode(text) || text.trim();
-  await acceptGift(text);
+  mailCode.value = findCode(text) || text.trim();
+  await openCode(text);
 };
 
-// --- в гости к пруду друга: код POND1.… (encodeVisit/decodeVisit — state.js)
-// через пространство имён: настройки не падают, если в state.js их ещё нет
-const stateMod = await import('./state.js').catch(() => ({}));
-const visitMsg = $('visitMsg');
-const visitShow = (text, err = false) => {
-  visitMsg.textContent = text;
-  visitMsg.classList.toggle('err', err);
-  visitMsg.hidden = false;
-};
-
-$('inviteMake').onclick = async () => {
-  visitMsg.hidden = true;
+// написать письмо: форма та же, что в попапе; состояние держим свежим
+let curState = null;
+{
   const { state } = await chrome.storage.local.get('state');
-  let code = '';
-  try { code = state && typeof stateMod.encodeVisit === 'function' ? stateMod.encodeVisit(state, Date.now(), (chrome.i18n.getUILanguage?.() || '').startsWith('ru') ? 'ru' : 'en') : ''; } catch { code = ''; }
-  if (!code) { $('inviteBox').hidden = true; visitShow(t('options_visit_invite_failed'), true); return; }
-  $('inviteCode').value = code;
-  $('inviteBox').hidden = false;
-  $('inviteCode').select();
-};
-$('inviteCode').onfocus = () => $('inviteCode').select();
-$('inviteCopy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText($('inviteCode').value);
-  } catch {
-    $('inviteCode').select();
-    document.execCommand?.('copy');
-  }
-  visitShow(t('options_visit_copied'));
-};
-
-const visitCode = $('visitCode');
-const findVisit = (text) => String(text).match(/POND1\.[A-Za-z0-9_-]+/)?.[0] ?? '';
-visitCode.oninput = () => { $('visitAccept').disabled = !visitCode.value.trim(); visitMsg.hidden = true; };
-$('visitAccept').onclick = async () => {
-  const code = findVisit(visitCode.value) || visitCode.value.trim();
-  let visit = null;
-  try { visit = typeof stateMod.decodeVisit === 'function' ? stateMod.decodeVisit(code) : null; } catch { visit = null; }
-  if (!visit) { visitShow(t('options_visit_err_invalid'), true); return; }
-  // новая вкладка подхватит гостя, если он не старше 10 минут
-  await chrome.storage.local.set({ pendingVisit: { code, at: Date.now() } });
-  visitShow(t('options_visit_done', [visit.name || t('options_gift_someone')]));
-  visitCode.value = '';
-  $('visitAccept').disabled = true;
-  chrome.tabs.create({});
-};
+  curState = state ?? null;
+}
+let letterForm = null;
+try {
+  const { mountLetterForm } = await import('./letter-form.js');
+  letterForm = mountLetterForm($('letterForm'), {
+    t, lang,
+    getState: () => curState,
+    send: (m) => chrome.runtime.sendMessage(m),
+  });
+} catch {
+  const p = document.createElement('p');
+  p.className = 'msg err';
+  p.textContent = t('popup_letter_failed');
+  $('letterForm').replaceChildren(p);
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.state?.newValue) return;
+  curState = changes.state.newValue;
+  letterForm?.refresh(curState);
+});
+if (location.hash === '#mail') $('mail').scrollIntoView({ block: 'start' });
 
 // --- открытка пруда (postcard.js)
 const postcardMsg = $('postcardMsg');

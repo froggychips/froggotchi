@@ -288,18 +288,6 @@
   "popup_family_gift": {
     "message": "Froglets can be gifted from a new tab"
   },
-  "options_gift": {
-    "message": "A gift from a friend"
-  },
-  "options_gift_about": {
-    "message": "Keep the frog fed and in a good mood for a few days and a partner may swim over. Then come eggs, tadpoles and froglets — they sit by the edge of the pond for a day before heading into the wide world. Before that, a froglet can be gifted to a friend as a code (on the new tab). The main frog stays with you, always."
-  },
-  "options_gift_placeholder": {
-    "message": "Paste a code like FROG1.…"
-  },
-  "options_gift_accept": {
-    "message": "Accept"
-  },
   "options_gift_file": {
     "message": "Open a .froggo file"
   },
@@ -840,56 +828,8 @@
   "popup_postcard_failed": {
     "message": "Couldn't paint it. The brush sank."
   },
-  "popup_invite": {
-    "message": "Invite over"
-  },
-  "popup_invite_hint": {
-    "message": "A code for a friend: my frog swims over to their pond"
-  },
-  "popup_invite_copy": {
-    "message": "Copy"
-  },
-  "popup_invite_copied": {
-    "message": "Copied. Send it to a friend."
-  },
-  "popup_invite_about": {
-    "message": "Your friend pastes it in Options → “Host guests”."
-  },
-  "popup_invite_failed": {
-    "message": "Couldn't make a code. I think I dozed off."
-  },
   "options_visit": {
     "message": "Pond visits"
-  },
-  "options_visit_about": {
-    "message": "Swap codes with a friend: their frog (with partner and little ones) floats over on its own lily pad, sits for a minute, waves and swims home. Nothing in your pond changes — it's just a visit."
-  },
-  "options_visit_invite": {
-    "message": "Invite over"
-  },
-  "options_visit_invite_make": {
-    "message": "Make a code"
-  },
-  "options_visit_invite_hint": {
-    "message": "Send it to a friend — with it, my frog swims over to their new tab."
-  },
-  "options_visit_copy": {
-    "message": "Copy"
-  },
-  "options_visit_copied": {
-    "message": "Copied. Now send it — I'll pack my lily pad."
-  },
-  "options_visit_invite_failed": {
-    "message": "Couldn't make a code. I think I dozed off."
-  },
-  "options_visit_accept": {
-    "message": "Host guests"
-  },
-  "options_visit_placeholder": {
-    "message": "Paste a POND1.… code from a friend"
-  },
-  "options_visit_accept_btn": {
-    "message": "Let them in"
   },
   "options_visit_err_invalid": {
     "message": "That doesn't look like a visit code. Check it was copied whole."
@@ -1040,5 +980,529 @@
   },
   "visit_friend": {
     "message": "A friend's frog"
+  },
+  "news_wander_1": {
+    "message": "$1 writes: the reeds here are taller than me. I croak quietly so the ducks can sleep.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_2": {
+    "message": "A note from $1: the moon takes a bath in my new pond every night.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_3": {
+    "message": "$1 says hi! There's a snail here with a bigger house than mine. We're friends now.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_4": {
+    "message": "$1 writes: I count clouds every morning. Current record: seven.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_5": {
+    "message": "From $1: \"The mosquitoes here are slow. Life is good.\"",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_6": {
+    "message": "$1 writes: the rain here is warm, like soup. I sit under a leaf and listen.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_7": {
+    "message": "A note from $1: we do evening choir now. I'm in the second row.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_8": {
+    "message": "$1 reports that a dragonfly here gives rides on weekends. Ten out of ten.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_9": {
+    "message": "$1 writes: I have my own rock now. It's warm. I'm very proud of it.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_10": {
+    "message": "From $1: \"The beavers are building a house. I'm helping, mostly with advice.\"",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_11": {
+    "message": "$1 writes: catching flies and remembering all those tabs we ate together.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_12": {
+    "message": "A note from $1: the stars in the water look like frogspawn. I only look, promise.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_13": {
+    "message": "$1 sends love and one very round pebble (imaginary, but still).",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_14": {
+    "message": "$1 writes: there's a heron here, but we have a deal. She keeps to her side.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_15": {
+    "message": "From $1: \"The morning fog is so thick I hop blind. So far, so good.\"",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_wander_16": {
+    "message": "$1 writes: all good here. Just wanted to say ribbit.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_lineage_guest": {
+    "message": "$1 is staying with $2 and getting a little bigger every day.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "friend": {
+        "content": "$2"
+      }
+    }
+  },
+  "news_lineage_partner": {
+    "message": "$1 and $2 are a couple now!",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "friend": {
+        "content": "$2"
+      }
+    }
+  },
+  "news_lineage_parent": {
+    "message": "$1 and $2 are parents now! $3",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "friend": {
+        "content": "$2"
+      },
+      "brood": {
+        "content": "$3"
+      }
+    }
+  },
+  "news_lineage_eggs": {
+    "message": "There are eggs in their pond."
+  },
+  "news_lineage_kids": {
+    "message": "Little ones in their pond: $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "news_friend_anon": {
+    "message": "a friend's frog"
+  },
+  "status_buddy": {
+    "message": "$1 is napping next to me. Focus sessions today: $2. Good company.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_buddy_anon": {
+    "message": "A friend's frog is napping next to me. Focus sessions today: $2. Good company.",
+    "placeholders": {
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_shelf_from": {
+    "message": "from $1 · $2",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_shelf_anon": {
+    "message": "from a friend · $1",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "souvenir_shell": {
+    "message": "Seashell"
+  },
+  "souvenir_pebble": {
+    "message": "Lucky pebble"
+  },
+  "souvenir_feather": {
+    "message": "Feather"
+  },
+  "souvenir_acorn": {
+    "message": "Acorn"
+  },
+  "souvenir_bottle": {
+    "message": "Message in a bottle"
+  },
+  "souvenir_clover": {
+    "message": "Four-leaf clover"
+  },
+  "newtab_buddy_sign": {
+    "message": "$1 · focus: $2",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_buddy_anon": {
+    "message": "Friend"
+  },
+  "newtab_letter_kicker": {
+    "message": "Pond mail"
+  },
+  "newtab_letter_from": {
+    "message": "A letter from $1",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_letter_anon": {
+    "message": "A letter from a friend"
+  },
+  "newtab_letter_gift_hint": {
+    "message": "Tucked into the envelope. It goes on your shelf."
+  },
+  "newtab_letter_buddy": {
+    "message": "$1 focused $2 times today and will doze next to your frog for a while.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "n": {
+        "content": "$2"
+      }
+    }
+  },
+  "newtab_letter_close": {
+    "message": "Click anywhere to close"
+  },
+  "newtab_letter_close_shelf": {
+    "message": "Click anywhere and the souvenir goes on the shelf"
+  },
+  "newtab_news_title": {
+    "message": "Pond news"
+  },
+  "newtab_news_more": {
+    "message": "and $1 more in the album",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_news_read": {
+    "message": "Got it"
+  },
+  "letter_about": {
+    "message": "A short note and a little something from your pond. The code goes to a friend however you like — chat, email, a sticky note."
+  },
+  "letter_note": {
+    "message": "Note"
+  },
+  "letter_note_placeholder": {
+    "message": "A few words, if you like…"
+  },
+  "letter_souvenir": {
+    "message": "Souvenir"
+  },
+  "letter_souvenir_none": {
+    "message": "No souvenir"
+  },
+  "letter_souvenir_shell": {
+    "message": "Shell"
+  },
+  "letter_souvenir_pebble": {
+    "message": "Pebble"
+  },
+  "letter_souvenir_feather": {
+    "message": "Feather"
+  },
+  "letter_souvenir_acorn": {
+    "message": "Acorn"
+  },
+  "letter_souvenir_bottle": {
+    "message": "Message bottle"
+  },
+  "letter_souvenir_clover": {
+    "message": "Clover"
+  },
+  "letter_pond": {
+    "message": "Show my pond"
+  },
+  "letter_pond_hint": {
+    "message": "Your frog and family drop by on your friend's new tab for a minute"
+  },
+  "letter_focus": {
+    "message": "Focus sessions today: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "letter_focus_hint": {
+    "message": "Your frog will doze next to theirs for a couple of hours, with a little sign"
+  },
+  "letter_fold": {
+    "message": "Fold the letter"
+  },
+  "letter_code": {
+    "message": "Letter code"
+  },
+  "letter_copy": {
+    "message": "Copy"
+  },
+  "letter_ready": {
+    "message": "Here's the letter. Copy it and send it to a friend."
+  },
+  "letter_copied": {
+    "message": "Copied. The friend pastes it in Settings → Pond mail."
+  },
+  "letter_failed": {
+    "message": "Couldn't fold the letter. Try again in a moment."
+  },
+  "popup_letter": {
+    "message": "Letter to a friend"
+  },
+  "popup_letter_hint": {
+    "message": "A note and a souvenir from your pond, as a code to send"
+  },
+  "popup_letter_failed": {
+    "message": "The letter form didn't load."
+  },
+  "popup_news": {
+    "message": "A note from $1",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_news_more": {
+    "message": "Notes from $1 and $2 more",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "more": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_news_anon": {
+    "message": "A note from the wide world"
+  },
+  "popup_buddy_anon": {
+    "message": "a friend's frog"
+  },
+  "popup_news_hint": {
+    "message": "Read in the album"
+  },
+  "options_mail": {
+    "message": "Pond mail"
+  },
+  "options_mail_about": {
+    "message": "Letters, visits and froglets from friends all arrive as a code. Nothing goes through a server: the code is the whole letter."
+  },
+  "options_mail_open": {
+    "message": "Open a letter or gift"
+  },
+  "options_mail_placeholder": {
+    "message": "Paste a code: POND2.…, POND1.… or FROG1.…"
+  },
+  "options_mail_open_btn": {
+    "message": "Open"
+  },
+  "options_mail_write": {
+    "message": "Write a letter"
+  },
+  "options_mail_letter_done": {
+    "message": "A letter from $1 is open — look at the new tab.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_mail_letter_done_anon": {
+    "message": "The letter is open — look at the new tab."
+  },
+  "options_mail_err_invalid": {
+    "message": "That letter is crumpled — part of the code is missing. Ask for it again or check it was copied whole."
+  },
+  "options_mail_err_duplicate": {
+    "message": "This letter has already been opened. Its souvenir is on the shelf in the album."
+  },
+  "options_mail_err_failed": {
+    "message": "Couldn't open the letter just now. Try again in a moment."
+  },
+  "options_mail_err_unknown": {
+    "message": "That doesn't look like pond mail. Codes start with POND2., POND1. or FROG1."
+  },
+  "album_mail_title": {
+    "message": "Pond mail"
+  },
+  "album_mail_count": {
+    "message": "Letters received: $1 · sent: $2",
+    "placeholders": {
+      "received": {
+        "content": "$1"
+      },
+      "sent": {
+        "content": "$2"
+      }
+    }
+  },
+  "album_shelf_title": {
+    "message": "Shelf"
+  },
+  "album_shelf_empty": {
+    "message": "The shelf is empty for now. Souvenirs come in letters from friends."
+  },
+  "album_shelf_from": {
+    "message": "From $1 · $2",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      },
+      "date": {
+        "content": "$2"
+      }
+    }
+  },
+  "album_shelf_from_anon": {
+    "message": "From a friend · $1",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "album_news_title": {
+    "message": "News"
+  },
+  "album_news_empty": {
+    "message": "No news yet. Froglets who went out into the world write now and then."
+  },
+  "album_news_someone": {
+    "message": "a froglet"
+  },
+  "album_news_wander": {
+    "message": "$1 sends a ribbit from far away.",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "album_news_lineage": {
+    "message": "from your froglet's family · $1",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "album_badges_name_letters_5": {
+    "message": "Pen pal"
+  },
+  "album_badges_hint_letters_5": {
+    "message": "Open 5 letters from friends"
+  },
+  "album_badges_name_shelf_6": {
+    "message": "Collector"
+  },
+  "album_badges_hint_shelf_6": {
+    "message": "Receive 6 souvenirs"
+  },
+  "album_badges_name_lineage": {
+    "message": "Family tree"
+  },
+  "album_badges_hint_lineage": {
+    "message": "Hear back about a froglet you gave away"
   }
 }

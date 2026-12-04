@@ -88,8 +88,28 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - **Pond postcard** — save a PNG of your pond with the family, decor, season or holiday, a stamp and a postmark. Made locally, ready to share.
 - **Visit a friend's pond** — make an invite code; your friend opens it and your frog (with partner and kids) swims over to say hi for a little while.
 
+### ✉️ Pond mail
+Everything social in Froggotchi follows one rule: **your friend can ignore it completely and nothing bad happens.** No servers, no "online" status, no streaks, no nagging.
+
+- **Letters** — one code (`POND2.…`) you send however you like. It can carry a short note (80 characters), a little **souvenir** (a shell, a pebble, a feather, an acorn, a message in a bottle or a four‑leaf clover), a snapshot of your pond so your frog swims over for a visit, and how many focus sessions you did today.
+- **The shelf** — souvenirs from friends sit on a driftwood shelf by the water. Hover one to see who sent it and the note it came with.
+- **Focus buddy** — if the letter says you focused today, your frog dozes on a neighbouring lily pad in your friend's pond for a couple of hours with a little sign: "Tina · focus: 4". No stat bonuses — just company.
+- **Family across ponds** — gift a froglet, and later any letter from that friend tells your pond how it's doing: *"Moss and Kate are parents now! Little ones in their pond: 3."*
+- **Postcards from the wide world** — froglets who left home sometimes send a line back: *"Droplet says hi! There's a snail here with a bigger house than mine."*
+- Old gift (`FROG1.`) and visit (`POND1.`) codes still work — paste anything into **Settings → Pond mail**.
+
+<table>
+  <tr>
+    <td width="62%"><img src="docs/letter.png" alt="A letter from a friend: a note and a seashell that goes onto the shelf"><br><img src="docs/mail-pond.png" alt="The souvenir shelf, a friend's frog dozing on a lily pad and pond news"></td>
+    <td><img src="docs/popup-letter.png" alt="Writing a letter in the popup: a note, a souvenir and checkboxes"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/souvenirs.png" alt="All six souvenirs, drawn procedurally in light and dark themes"></td>
+  </tr>
+</table>
+
 ### 🏅 Badges
-- 16 badges with progress bars — *Night Owl*, *Tab Gourmet*, *Fly Catcher*, *Blooming Pond*, *Zombie Hunter* and more. A little toast in the popup when you earn one; the full collection lives in the album.
+- 19 badges with progress bars — *Night Owl*, *Tab Gourmet*, *Fly Catcher*, *Blooming Pond*, *Zombie Hunter* and more. A little toast in the popup when you earn one; the full collection lives in the album.
 
 ### 🥚 Growing up and a family
 - A new frog starts as a **tadpole**, becomes a **froglet** after a day and an adult after 60 hours.
@@ -156,7 +176,7 @@ Ideas, bug reports and frog puns are welcome in [Issues](https://github.com/frog
 
 ## По‑русски
 
-**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, ест сделанные задачи из списка дел на новой вкладке (каждая превращается в муху), сама по себе квакает, ныряет, дремлет и чешется, пока ты не трогаешь мышь, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. У всех есть имена, пруд постепенно обживается (камни, улитка, рыбка, фонарик), есть альбом со значками, мини‑игра «Мухобойка», открытка из пруда, приглашение в гости к другу, режим «меньше движения», тихие звуки пруда с кнопкой заглушения и праздники — от Хэллоуина до дня рождения лягушки с тортиком. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
+**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, ест сделанные задачи из списка дел на новой вкладке (каждая превращается в муху), сама по себе квакает, ныряет, дремлет и чешется, пока ты не трогаешь мышь, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. У всех есть имена, пруд постепенно обживается (камни, улитка, рыбка, фонарик), есть альбом со значками, мини‑игра «Мухобойка», открытка из пруда, «почта пруда» (письма с записками и сувенирами, полочка у воды, лягушка друга дремлет рядом после его фокусов, весточки от подаренных и ушедших лягушат), режим «меньше движения», тихие звуки пруда с кнопкой заглушения и праздники — от Хэллоуина до дня рождения лягушки с тортиком. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
 
 ## License
 

@@ -61,7 +61,7 @@ function show(s) {
   const annoyed = reaction?.kind === 'annoyed' && performance.now() - reaction.at < 3000;
   // укор, фокус и прочее statusKey решает сам
   $('status').textContent = flash && performance.now() < flash.until ? t(flash.key)
-    : annoyed ? t('status_annoyed') : t(statusKey(s), [String(s.tabs), String(TAB_LIMIT)]);
+    : annoyed ? t('status_annoyed') : t(statusKey(s), statusSubs(s));
   season = seasonFor(Date.now(), s);
   showName(s);
   $('toggleSleep').textContent = t(s.asleep ? 'wake' : 'sleep');
@@ -76,8 +76,57 @@ function show(s) {
   showTodos(s);
   showBadgeToast(s);
   showZombies(s);
+  showNews(s);
+  letterForm?.refresh(s);
   if (!$('diary').hidden) showDiary(s);
 }
+
+// подстановки статуса: statusArgs из state.js (лягушка друга и пр.), иначе — как раньше, вкладки
+function statusSubs(s) {
+  if (typeof stateMod.statusArgs === 'function') {
+    try {
+      const a = stateMod.statusArgs(s, Date.now());
+      // лягушка друга без имени — «лягушка друга»
+      if (Array.isArray(a)) return a.map((v, i) => (i === 0 && v === '' ? t('popup_buddy_anon') : String(v)));
+    } catch { /* ниже — по-старому */ }
+  }
+  return [String(s.tabs), String(TAB_LIMIT)];
+}
+
+// ---- весточки: непрочитанные — одна тихая строка в футере, клик — в альбом ----
+
+function unreadNews(s) {
+  if (typeof stateMod.unreadNews === 'function') {
+    try {
+      const l = stateMod.unreadNews(s, Date.now());
+      if (Array.isArray(l)) return l.filter((n) => n && Number.isFinite(n.at)).sort((a, b) => b.at - a.at);
+    } catch { /* ниже — сами */ }
+  }
+  const seen = Number.isFinite(s?.newsSeenAt) ? s.newsSeenAt : 0;
+  return (Array.isArray(s?.news) ? s.news : [])
+    .filter((n) => n && typeof n === 'object' && Number.isFinite(n.at) && n.at > seen)
+    .sort((a, b) => b.at - a.at);
+}
+
+let newsKey = null;
+function showNews(s) {
+  const list = unreadNews(s);
+  const key = list.map((n) => n.id ?? n.at).join(',');
+  if (key === newsKey) return;
+  newsKey = key;
+  const btn = $('news');
+  btn.hidden = !list.length;
+  if (!list.length) return;
+  const name = nameOf(list[0]).trim(); // в весточке может быть только nameSeed
+  btn.textContent = name
+    ? (list.length > 1 ? t('popup_news_more', [name, String(list.length - 1)]) : t('popup_news', [name]))
+    : t('popup_news_anon');
+}
+
+$('news').onclick = () => {
+  chrome.tabs.create({ url: `${chrome.runtime.getURL('album.html')}#news` });
+  window.close();
+};
 
 // ---- имя: над статусом, клик — правка на месте ----
 
@@ -304,6 +353,7 @@ const BADGE_ICON = {
   focus_week: '\u{1F9D8}', night_owl: '\u{1F989}', early_bird: '\u{1F426}', partner: '\u{1F49E}',
   gifted_3: '\u{1F381}', released_10: '\u{1F30A}', todos_50: '\u2705', all_done_7: '\u{1FAB7}',
   fly_record_30: '\u26A1', birthday: '\u{1F382}', zombie_slayer: '\u{1F9DF}', names: '\u{1F3F7}\uFE0F',
+  letters_5: '\u2709\uFE0F', shelf_6: '\u{1F41A}', lineage: '\u{1F333}',
 };
 const BADGE_HUES = [95, 35, 200, 330, 160, 270, 15, 55];
 function badgeInfo(key) {
@@ -348,7 +398,7 @@ $('toast').onclick = () => {
   window.close();
 };
 
-// ---- меню «…»: открытка и приглашение в гости ----
+// ---- меню «…»: открытка и письмо другу ----
 
 const moreMsg = (key, err = false) => {
   const el = $('moreMsg');
@@ -361,7 +411,7 @@ $('moreBtn').onclick = () => {
   const open = $('more').hidden;
   $('more').hidden = !open;
   $('moreBtn').setAttribute('aria-expanded', String(open));
-  if (!open) { $('inviteBox').hidden = true; moreMsg(null); }
+  if (!open) { closeLetter(); moreMsg(null); }
 };
 
 const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -396,26 +446,34 @@ $('postcard').onclick = async () => {
   }
 };
 
-$('invite').onclick = () => {
-  if (!state) return;
-  let code = '';
-  try { code = typeof stateMod.encodeVisit === 'function' ? stateMod.encodeVisit(state, Date.now(), lang) : ''; } catch { code = ''; }
-  if (!code) { $('inviteBox').hidden = true; moreMsg('popup_invite_failed', true); return; }
-  $('inviteCode').value = code;
-  $('inviteBox').hidden = false;
-  moreMsg('popup_invite_about');
-  $('inviteCode').select();
-};
-$('inviteCode').onfocus = () => $('inviteCode').select();
-$('inviteCopy').onclick = async () => {
-  const code = $('inviteCode').value;
+// письмо другу: форма из letter-form.js, грузим по первому клику —
+// без модуля (или state.js без encodeLetter) попап живёт, пишет «не вышло»
+let letterForm = null;
+function closeLetter() {
+  $('letterBox').hidden = true;
+  $('letter').setAttribute('aria-expanded', 'false');
+  letterForm?.reset();
+}
+$('letter').onclick = async () => {
+  if (!$('letterBox').hidden) { closeLetter(); return; }
+  moreMsg(null);
   try {
-    await navigator.clipboard.writeText(code);
+    if (!letterForm) {
+      const { mountLetterForm } = await import('./letter-form.js');
+      letterForm = mountLetterForm($('letterBox'), {
+        t, lang, compact: true,
+        getState: () => state,
+        send: (msg) => chrome.runtime.sendMessage(msg),
+      });
+    }
   } catch {
-    $('inviteCode').select();
-    document.execCommand?.('copy');
+    moreMsg('popup_letter_failed', true);
+    return;
   }
-  moreMsg('popup_invite_copied');
+  if (state) letterForm.refresh(state);
+  $('letterBox').hidden = false;
+  $('letter').setAttribute('aria-expanded', 'true');
+  letterForm.focus();
 };
 
 // таймер фокуса и конец укора/фокуса без новых сообщений — раз в секунду из цикла кадров,

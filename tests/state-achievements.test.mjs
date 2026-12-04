@@ -15,8 +15,8 @@ const got = (s, now = T0) => badgesTick(s, now);
 const has = (s, key, now = T0) => { const r = got(s, now); return !!r.badges[key] && r.newBadge != null; };
 
 
-test('ACHIEVEMENTS: 12–16, уникальные ключи, есть icon/goal/value', () => {
-  assert.ok(ACHIEVEMENTS.length >= 12 && ACHIEVEMENTS.length <= 16);
+test('ACHIEVEMENTS: 12–20, уникальные ключи, есть icon/goal/value', () => {
+  assert.ok(ACHIEVEMENTS.length >= 12 && ACHIEVEMENTS.length <= 20);
   assert.equal(new Set(ACHIEVEMENTS.map((a) => a.key)).size, ACHIEVEMENTS.length);
   for (const a of ACHIEVEMENTS) { assert.match(a.key, /^[a-z0-9_]+$/); assert.ok(a.icon && a.goal > 0 && typeof a.value === 'function'); }
   const s0 = base(); assert.equal(badgesTick(s0, T0), s0);

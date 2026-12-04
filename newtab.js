@@ -21,7 +21,20 @@
 //   newtab.html?reduced=1 — режим «меньше движения», как при prefers-reduced-motion: reduce
 //   newtab.html?idle=croak|dive|hop|chat|lean|catchGnat|catchFlake|doze|… — через ~1 с запускает
 //     действие безделья (idle.js); предусловия действия остаются (chat/lean — с парой, ?family=demo)
-//   (параметры можно сочетать: ?todos=demo&reduced=1)
+//   newtab.html?shelf=demo — полочка с шестью сувенирами (с записками в подсказках)
+//   newtab.html?buddy=demo — лягушка друга дремлет на соседней кувшинке с табличкой
+//   newtab.html?news=demo — бумажный листок с тремя весточками; «Прочитано» — только на экране
+//   newtab.html?letter=demo — карточка письма с запиской и сувениром (ракушка улетает на полочку)
+//   (параметры можно сочетать: ?todos=demo&reduced=1; демо почты в хранилище ничего не пишут)
+//
+// v0.7 «Почта пруда» (souvenirs.js — процедурные сувениры, грузится лениво, без него — эмодзи):
+// полочка — коряга справа сверху под часами, последние 6 из state.shelf, наведение → «от кого ·
+// дата» и записка из state.mail.received (по lid). Лягушка друга (state.buddy, пока until > сейчас)
+// дремлет на свободной соседней кувшинке с табличкой «Имя · фокусов: N»; тогда безделью соседняя
+// кувшинка не отдаётся (world.neighbor = null). Письмо: options/popup кладут pendingLetter { lid, at }
+// (+ pendingVisit с кодом POND2, если в письме пруд) — сначала гости, потом карточка письма; сувенир
+// с карточки улетает на полочку. Весточки (state.news с at > newsSeenAt) — бумажный листок у правого
+// края, клик → до трёх последних, «Прочитано» → 'seenNews'. Записки и имена — только textContent.
 //
 // v0.6: список дел в левом верхнем углу (todo-panel.js) — «сделано» → муха вылетает из строки,
 // летит к лягушке, та ловит её языком; все дела дня закрыты (state.bloomDay = сегодня) — в пруду
@@ -90,6 +103,10 @@ const bloomDebug = debug.get('bloom') === '1';
 const visitDemo = debug.get('visit') === 'demo';
 const forceReduced = debug.get('reduced') === '1';
 const debugIdle = debug.get('idle'); // ?idle=<действие из idle.js> — запустить через ~1 с
+const shelfDemo = debug.get('shelf') === 'demo';
+const buddyDemo = debug.get('buddy') === 'demo';
+const newsDemo = debug.get('news') === 'demo';
+const letterDemo = debug.get('letter') === 'demo';
 
 // модули v0.6 пишутся отдельно: грузим лениво, без файла или экспорта страница живёт как раньше
 const mods = new Map();
@@ -237,6 +254,7 @@ function start() {
     tickClock(); // таймер фокуса — сразу, не ждём следующей секунды
     checkBloom();
     try { panel?.update(s); } catch {}
+    try { mailShow(); } catch {}
     wake();
   }
 
@@ -245,7 +263,12 @@ function start() {
     const now = Date.now();
     let text;
     if (reaction?.kind === 'annoyed' && frameNow - reaction.at < 3000) text = t('status_annoyed');
-    else text = t(statusKey(state, now), [String(state.tabs), String(TAB_LIMIT)]);
+    else {
+      try {
+        const args = typeof State.statusArgs === 'function' ? State.statusArgs(state, now) : null;
+        text = t(statusKey(state, now), Array.isArray(args) ? args.map(String) : [String(state.tabs), String(TAB_LIMIT)]);
+      } catch { text = t('status_ok'); }
+    }
     if ($('status').textContent !== text) $('status').textContent = text;
   }
 
@@ -354,7 +377,7 @@ function start() {
     wake();
     if (giftEl.contains(e.target)) return;
     // свои панели и слои (дела, угловой ряд, гости, игра) — не пруд
-    if (e.target?.closest?.('.todo-panel, #todos, #corner, #visit, #game')) return;
+    if (e.target?.closest?.('.todo-panel, #todos, #corner, #visit, #game, #shelf, #shelf-tip, #news, #letter')) return;
     const kid = frogletAt(e.clientX, e.clientY);
     if (kid) { openGift(kid, 'hover', true); return; }
     if (gift && gift.step !== 'code') closeGift();
@@ -788,11 +811,15 @@ function start() {
 
     const m = Math.min(W, H);
     const guestsHere = !!family?.guests?.length;
+    const bspot = buddySpot();
     for (const s of smallPads) {
       if (s === smallPads[1] && guestsHere) continue; // на её месте — кувшинка гостей
+      if (s === bspot?.sp) continue;                    // на её месте — кувшинка лягушки друга
       const bob = Math.sin(now / 2600 + s.a) * 2;
       lilyPad(pctx, s.x * W, s.y * H + bob, s.r * m, s.r * m * 0.38, s.a + now / 60000, c);
     }
+    if (bspot && state) drawBuddy(now, bspot, c);
+    else buddyBox = null;
     drawDayBloom(now, c);
     if (decor.has('snail')) drawSnail(now);
 
@@ -2264,10 +2291,11 @@ function start() {
   let raw = null;               // последнее состояние от background (без демо)
   function view(s) {
     raw = s;
-    if (!demo || !s) return s;
+    if (!s) return s;
+    if (!demo) return pondView(s);
     const v = { ...s, todos: demo.todos.map((x) => ({ ...x })), bloomDay: demo.bloomDay ?? s.bloomDay };
     if (demo.focusUntil > Date.now()) Object.assign(v, { focusUntil: demo.focusUntil, focusTask: demo.focusTask });
-    return v;
+    return pondView(v);
   }
   function demoSend(m) {
     const now = Date.now();
@@ -2459,6 +2487,484 @@ function start() {
     cardBtn.disabled = false;
   });
 
+  // ---------- почта пруда (v0.7): полочка, лягушка друга, весточки, карточка письма ----------
+  // Всё читается из state через ?. — старое состояние без этих полей (или state.js в процессе
+  // обновления) просто ничего не показывает. Записки и имена — только textContent.
+
+  const SHELF_SHOW = 6;
+  const LETTER_FRESH = 10 * 60 * 1000;
+  const SOUV_EMOJI = { shell: '🐚', pebble: '🪨', feather: '🪶', acorn: '🌰', bottle: '🍾', clover: '🍀' };
+  const SOUV_KINDS = Object.keys(SOUV_EMOJI);
+  const fmtDate = (ms) => {
+    try { return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(ms)); } catch { return ''; }
+  };
+  const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const isPal = (p) => (Frog.PALETTES ?? ['green', 'rose', 'sky', 'sand']).includes(p);
+
+  // демо почты: времена от момента открытия, в хранилище ничего не пишется
+  let newsDemoSeen = false;
+  const shelfLocal = [];        // сувениры, «прилетевшие» на экране (демо-письмо)
+  const pondDemo = (shelfDemo || buddyDemo || newsDemo || letterDemo) && (() => {
+    const now = Date.now(), D = 24 * HOUR;
+    const ru = lang === 'ru';
+    const names = ru ? ['Катя', 'Макс', 'Лена', 'Ося', 'Аня', 'Тина'] : ['Kate', 'Max', 'Lena', 'Ozzy', 'Ann', 'Tina'];
+    const notes = ru
+      ? ['Сегодня видела цаплю. Вспомнила тебя!', '', 'Нашла у реки — пусть живёт у тебя.', 'Квак. Держись там, ладно?', '', 'На счастье. Не теряй!']
+      : ['Saw a heron today. Thought of you!', '', 'Found it by the river, it wanted to move in.', 'Ribbit. Hang in there, okay?', '', 'For luck. Don’t lose it!'];
+    const pals = ['rose', 'sky', 'sand', 'green', 'rose', 'sky'];
+    const received = SOUV_KINDS.map((k, i) => ({
+      lid: `demo-l${i}`, at: now - (6 - i) * 2 * D, sentAt: now - (6 - i) * 2 * D - HOUR,
+      from: names[i], palette: pals[i], note: notes[i], souvenir: k, focusN: 0,
+    }));
+    return {
+      received,
+      shelf: received.map((r) => ({ kind: r.souvenir, from: r.from, at: r.at, lid: r.lid })),
+      buddy: { name: ru ? 'Тина' : 'Tina', palette: 'sky', n: 4, until: now + 2 * HOUR },
+      news: [
+        { id: 'demo-n1', at: now - 2 * HOUR, kind: 'lineage', who: 'demo-w1', name: ru ? 'Мох' : 'Moss', palette: 'green', status: 'parent', friend: ru ? 'Катя' : 'Kate', kids: 3, eggs: true },
+        { id: 'demo-n2', at: now - 26 * HOUR, kind: 'wander', who: 'demo-w2', name: ru ? 'Капелька' : 'Droplet', palette: 'sky', tpl: 3 },
+        { id: 'demo-n3', at: now - 50 * HOUR, kind: 'lineage', who: 'demo-w3', name: ru ? 'Ряска' : 'Duckweed', palette: 'rose', status: 'guest', friend: '', kids: 0, eggs: false },
+        { id: 'demo-n4', at: now - 80 * HOUR, kind: 'wander', who: 'demo-w4', name: ru ? 'Кувшинка' : 'Lily', palette: 'sand', tpl: 7 },
+      ],
+      letter: {
+        lid: 'demo-letter', from: ru ? 'Тина' : 'Tina', palette: 'sky', souvenir: 'shell', focusN: 4, sentAt: now - 20 * 60000,
+        note: ru ? 'В пруду сегодня тихо-тихо. Держи ракушку — она шуршит морем.' : 'So quiet in the pond today. Here’s a shell — it hums like the sea.',
+      },
+    };
+  })();
+
+  // демо почты поверх состояния (зовётся из view)
+  function pondView(v) {
+    if (!pondDemo) return v;
+    v = { ...v };
+    if (shelfDemo) {
+      v.shelf = pondDemo.shelf;
+      v.mail = { ...(v.mail ?? {}), received: [...(Array.isArray(v.mail?.received) ? v.mail.received : []), ...pondDemo.received] };
+    }
+    if (buddyDemo) v.buddy = pondDemo.buddy;
+    if (newsDemo) { v.news = pondDemo.news; v.newsSeenAt = newsDemoSeen ? Date.now() : 0; }
+    return v;
+  }
+
+  // souvenirs.js грузится лениво: без него — эмодзи
+  let souv = null;
+  loadMod('souvenirs.js').then((mod) => {
+    if (typeof mod?.drawSouvenir !== 'function') return;
+    souv = mod;
+    try { renderShelf(true); } catch {}
+  });
+  const souvName = (kind) => (SOUV_EMOJI[kind] ? t(`souvenir_${kind}`) : '');
+
+  function souvIcon(kind, css) {
+    if (souv) {
+      try {
+        const dpr = window.devicePixelRatio || 1;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = Math.round(css * dpr);
+        cv.style.width = cv.style.height = `${css}px`;
+        souv.drawSouvenir(cv.getContext('2d'), kind, cv.width / 2, cv.height / 2, cv.width, { dark: dark.matches });
+        return cv;
+      } catch {}
+    }
+    const el = document.createElement('span');
+    el.className = 'souv-emoji';
+    el.style.fontSize = `${Math.round(css * 0.72)}px`;
+    el.textContent = SOUV_EMOJI[kind] ?? '🎁';
+    return el;
+  }
+
+  // письмо по lid (для записки в подсказке и карточки)
+  function receivedBy(lid) {
+    const list = state?.mail?.received;
+    return Array.isArray(list) && lid ? list.find((r) => r?.lid === lid) ?? null : null;
+  }
+
+  // ----- полочка: коряга справа сверху, последние 6 -----
+
+  const shelfEl = $('shelf');
+  const tipEl = $('shelf-tip');
+  let shelfKey = '';
+  let shelfHold = null;          // lid сувенира, который ещё летит с карточки письма
+  let shelfShown = [];
+
+  function shelfItems() {
+    const list = [...(Array.isArray(state?.shelf) ? state.shelf : []), ...shelfLocal]
+      .filter((it) => it && SOUV_EMOJI[it.kind] && (shelfHold == null || it.lid !== shelfHold));
+    return list.slice(-SHELF_SHOW);
+  }
+
+  function tipLines(it) {
+    const from = str(it.from, 40).trim();
+    const date = fmtDate(Number(it.at) || Date.now());
+    const lines = [souvName(it.kind), from ? t('newtab_shelf_from', [from, date]) : t('newtab_shelf_anon', [date])];
+    const note = str(receivedBy(it.lid)?.note, 120).trim();
+    return { lines, note };
+  }
+
+  function renderShelf(force = false) {
+    const items = shelfItems();
+    const key = items.map((it) => `${it.kind}:${it.at}:${it.lid}`).join('|') + (dark.matches ? ':d' : ':l') + (souv ? ':m' : '');
+    if (!force && key === shelfKey) return;
+    shelfKey = key;
+    shelfShown = items;
+    hideTip();
+    shelfEl.hidden = !items.length;
+    shelfEl.replaceChildren(...items.map((it, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'souv';
+      b.dataset.i = String(i);
+      b.dataset.lid = str(it.lid, 40);
+      const { lines, note } = tipLines(it);
+      b.setAttribute('aria-label', [...lines, note].filter(Boolean).join('. '));
+      b.append(souvIcon(it.kind, 34));
+      return b;
+    }));
+  }
+
+  function showTip(btn) {
+    const it = shelfShown[Number(btn.dataset.i)];
+    if (!it) return;
+    const { lines, note } = tipLines(it);
+    const nodes = lines.map((txt, i) => { const p = document.createElement('p'); p.className = i ? 'tip-from' : 'tip-name'; p.textContent = txt; return p; });
+    if (note) { const p = document.createElement('p'); p.className = 'tip-note'; p.textContent = `“${note}”`; nodes.push(p); }
+    tipEl.replaceChildren(...nodes);
+    tipEl.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const w = tipEl.offsetWidth || 220;
+    tipEl.style.left = `${Math.round(clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8))}px`;
+    tipEl.style.top = `${Math.round(r.bottom + 14)}px`;
+  }
+  function hideTip() { tipEl.hidden = true; }
+  shelfEl.addEventListener('mouseover', (e) => { const b = e.target.closest?.('.souv'); if (b) showTip(b); });
+  shelfEl.addEventListener('mouseleave', hideTip);
+  shelfEl.addEventListener('focusin', (e) => { const b = e.target.closest?.('.souv'); if (b) showTip(b); });
+  shelfEl.addEventListener('focusout', hideTip);
+  // клик — только подпрыгнуть; никаких действий с состоянием
+  shelfEl.addEventListener('click', (e) => {
+    const b = e.target.closest?.('.souv');
+    if (!b || reduced) return;
+    b.classList.remove('land');
+    void b.offsetWidth;
+    b.classList.add('land');
+  });
+
+  // ----- лягушка друга: дремлет на свободной соседней кувшинке -----
+
+  let buddyBox = null;           // где нарисована (для z-z), css px
+  function buddyNow() {
+    const b = state?.buddy;
+    if (!b || typeof b !== 'object' || !(Number(b.until) > Date.now())) return null;
+    return b;
+  }
+  // соседняя свободная кувшинка (как у безделья); нет — маленькая у правого края
+  function buddySpot() {
+    if (!buddyNow()) return null;
+    const best = nearestFreePad();
+    if (best) return { sp: best.sp, x: best.sp.x * W, y: best.sp.y * H, a: best.sp.a };
+    return { sp: null, x: W * 0.93, y: H * 0.47, a: 3.1 };
+  }
+
+  function drawBuddy(now, spot, c) {
+    const b = buddyNow();
+    const m = Math.min(W, H);
+    const pr = m * 0.052;
+    const bob = Math.sin(now / 2600 + spot.a) * 2;
+    const x = spot.x, y = spot.y + bob;
+    lilyPad(pctx, x, y, pr, pr * 0.38, spot.a + now / 60000, c);
+    const size = Math.round(m * 0.115);
+    const r = spriteFor('buddy', size);
+    const f = kidFace(isPal(b.palette) ? b.palette : 'green', 'adult', r, now, 1500);
+    Object.assign(f, { lid: 1, mouth: 0.3, brow: 0, look: 0, scarf: deco.scarf });
+    if (reduced) f.breath = 0;
+    Frog.drawFrog(r.ctx, r.cv.width, f);
+    blit(r, x, y + pr * 0.06, size);
+    buddyBox = { x: x - size * 0.4, y: y - size * 0.85, w: size * 0.8, h: size * 0.85 };
+    // табличка под кувшинкой: «Имя · фокусов: N»
+    const name = str(b.name, 24).trim() || t('newtab_buddy_anon');
+    const n = clamp(Math.floor(Number(b.n) || 0), 0, 99);
+    const text = n > 0 ? t('newtab_buddy_sign', [name, String(n)]) : name;
+    pctx.save();
+    pctx.font = '600 11px system-ui, sans-serif';
+    const w = pctx.measureText(text).width + 16, h = 19;
+    const bx = clamp(x - w / 2, 6, W - w - 6), by = y + pr * 0.38 + 7;
+    // колышек
+    pctx.strokeStyle = '#1d2616';
+    pctx.lineWidth = 2;
+    pctx.beginPath(); pctx.moveTo(x, y + pr * 0.2); pctx.lineTo(x, by + 2); pctx.stroke();
+    pctx.beginPath();
+    pctx.roundRect ? pctx.roundRect(bx, by, w, h, 5) : pctx.rect(bx, by, w, h);
+    pctx.fillStyle = dark.matches ? '#cdb184' : '#e6cc9c';
+    pctx.fill();
+    pctx.lineWidth = 1.8;
+    pctx.stroke();
+    pctx.fillStyle = '#1d2616';
+    pctx.textAlign = 'center';
+    pctx.textBaseline = 'middle';
+    pctx.fillText(text, bx + w / 2, by + h / 2 + 0.5);
+    pctx.restore();
+  }
+
+  // спит — маленькие z над головой
+  function drawBuddyZ(now) {
+    const bb = buddyBox;
+    xctx.save();
+    xctx.fillStyle = getComputedStyle(document.body).color;
+    const k = bb.w / 80;
+    for (let i = 0; i < 3; i++) {
+      const p = ((now / 2100) + i / 3) % 1;
+      xctx.globalAlpha = (1 - p) * 0.7;
+      xctx.font = `bold ${(7 + p * 6) * k}px system-ui`;
+      xctx.fillText('z', bb.x + bb.w * 0.85 + p * 8 * k, bb.y + bb.h * 0.15 - p * 18 * k);
+    }
+    xctx.restore();
+  }
+
+  // ----- весточки: бумажный листок у правого края -----
+
+  const newsEl = $('news');
+  let newsOpen = false;
+  let newsKey = '';
+
+  function unreadNews() {
+    if (typeof State.unreadNews === 'function' && !newsDemo) {
+      try { const l = State.unreadNews(state); if (Array.isArray(l)) return [...l].filter((n) => n && typeof n === 'object').sort((a, b) => b.at - a.at); } catch {}
+    }
+    const seen = Number(state?.newsSeenAt) || 0;
+    const list = Array.isArray(state?.news) ? state.news : [];
+    return list.filter((n) => n && typeof n === 'object' && Number(n.at) > seen).sort((a, b) => b.at - a.at);
+  }
+
+  function newsText(n) {
+    // имя: в весточке может быть только nameSeed — через State.nameOf
+    let name = '';
+    try { name = str(State.nameOf ? State.nameOf(n, lang) : n.name, 24).trim(); } catch {}
+    name ||= str(n.name, 24).trim() || t('frog_default_name');
+    if (n.kind === 'wander') return t(`news_wander_${clamp(Math.floor(Number(n.tpl) || 1), 1, 99)}`, [name]);
+    const friend = str(n.friend, 24).trim() || t('news_friend_anon');
+    const status = ['guest', 'partner', 'parent'].includes(n.status) ? n.status : 'guest';
+    const kids = Math.max(0, Math.floor(Number(n.kids) || 0));
+    // $3 у parent — готовое предложение: малыши, иначе икра
+    const third = status === 'parent' ? (kids > 0 ? t('news_lineage_kids', [String(kids)]) : t('news_lineage_eggs')) : '';
+    return t(`news_lineage_${status}`, [name, friend, third]);
+  }
+
+  function frogFace(palette, css, opts = {}) {
+    const dpr = window.devicePixelRatio || 1;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = Math.round(css * dpr);
+    cv.style.width = cv.style.height = `${css}px`;
+    try { Frog.drawFrog(cv.getContext('2d'), cv.width, { palette: isPal(palette) ? palette : 'green', stage: 'adult', lid: 0.25, mouth: 0.6, brow: 0, ...opts }); } catch {}
+    return cv;
+  }
+
+  function renderNews(force = false) {
+    const list = unreadNews();
+    const key = `${list.map((n) => `${n.id}:${n.at}`).join('|')}:${newsOpen}:${dark.matches}`;
+    if (!force && key === newsKey) return;
+    newsKey = key;
+    newsEl.hidden = !list.length;
+    if (!list.length) { newsOpen = false; newsEl.classList.remove('open'); newsEl.replaceChildren(); return; }
+    newsEl.classList.toggle('open', newsOpen);
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'news-head';
+    head.setAttribute('aria-expanded', String(newsOpen));
+    const title = document.createElement('span');
+    title.textContent = t('newtab_news_title');
+    head.append(title);
+    if (list.length > 1) { const c = document.createElement('b'); c.textContent = String(list.length); head.append(c); }
+    head.addEventListener('click', () => { newsOpen = !newsOpen; renderNews(); });
+    const nodes = [head];
+    if (newsOpen) {
+      const ul = document.createElement('ul');
+      for (const n of list.slice(0, 3)) {
+        const li = document.createElement('li');
+        if (n.kind === 'lineage') li.className = 'lineage';
+        const p = document.createElement('p');
+        p.textContent = newsText(n);
+        const d = document.createElement('time');
+        d.textContent = fmtDate(Number(n.at));
+        const txt = document.createElement('div');
+        txt.append(p, d);
+        li.append(frogFace(n.palette, 30), txt);
+        ul.append(li);
+      }
+      nodes.push(ul);
+      if (list.length > 3) {
+        const more = document.createElement('p');
+        more.className = 'news-more';
+        more.textContent = t('newtab_news_more', [String(list.length - 3)]);
+        nodes.push(more);
+      }
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'news-read';
+      ok.textContent = t('newtab_news_read');
+      ok.addEventListener('click', () => {
+        newsOpen = false;
+        if (newsDemo) { newsDemoSeen = true; if (raw) show(raw); return; }
+        send('seenNews').catch?.(() => {});
+        renderNews(true);
+      });
+      nodes.push(ok);
+    }
+    newsEl.replaceChildren(...nodes);
+  }
+
+  // новое состояние → полочка и весточки (лягушку друга рисует кадр)
+  function mailShow() {
+    renderShelf();
+    renderNews();
+  }
+  dark.addEventListener('change', () => { try { renderShelf(true); renderNews(true); } catch {} });
+
+  // ----- карточка письма -----
+
+  const letterEl = $('letter');
+  let letterOpen = false;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function openLetterCard(L) {
+    return new Promise((resolve) => {
+      const from = str(L.from, 24).trim();
+      const note = str(L.note, 120).trim();
+      const kind = SOUV_EMOJI[L.souvenir] ? L.souvenir : null;
+      const focusN = clamp(Math.floor(Number(L.focusN ?? L.focus?.n) || 0), 0, 99);
+      const card = el('div', 'letter-card');
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-labelledby', 'letter-title');
+      const top = el('div', 'letter-top');
+      const who = el('div', 'letter-who');
+      who.append(el('p', 'letter-kicker', t('newtab_letter_kicker')));
+      const h = el('h2', null, from ? t('newtab_letter_from', [from]) : t('newtab_letter_anon'));
+      h.id = 'letter-title';
+      who.append(h);
+      top.append(frogFace(L.palette, 56, { joy: 1, mouth: 0.9 }), who);
+      card.append(top);
+      if (note) card.append(el('p', 'letter-note', note));
+      let gift = null;
+      if (kind) {
+        const g = el('div', 'letter-gift');
+        gift = el('div', 'letter-stamp');
+        gift.append(souvIcon(kind, 64));
+        const cap = el('div');
+        cap.append(el('p', 'letter-gift-name', souvName(kind)), el('p', 'letter-gift-hint', t('newtab_letter_gift_hint')));
+        g.append(gift, cap);
+        card.append(g);
+      }
+      const b = buddyNow();
+      if (focusN > 0 && b) card.append(el('p', 'letter-buddy', t('newtab_letter_buddy', [from || t('newtab_buddy_anon'), String(focusN)])));
+      card.append(el('p', 'letter-hint', t(kind ? 'newtab_letter_close_shelf' : 'newtab_letter_close')));
+      letterEl.replaceChildren(card);
+      letterEl.hidden = false;
+      letterOpen = true;
+      idle?.userActivity?.(performance.now());
+      play('pet');
+
+      let done = false;
+      const close = (e) => {
+        if (done) return;
+        if (e?.type === 'keydown' && e.key !== 'Escape') return;
+        done = true;
+        e?.preventDefault?.();
+        e?.stopPropagation?.();
+        removeEventListener('keydown', close, true);
+        letterEl.removeEventListener('click', close);
+        const from = gift?.getBoundingClientRect();
+        letterEl.classList.add('closing');
+        setTimeout(() => {
+          letterEl.hidden = true;
+          letterEl.classList.remove('closing');
+          letterEl.replaceChildren();
+          letterOpen = false;
+          wake();
+        }, reduced ? 0 : 220);
+        if (kind) dropSouvenir(L, kind, from).finally(resolve);
+        else resolve();
+      };
+      addEventListener('keydown', close, true);
+      letterEl.addEventListener('click', close);
+    });
+  }
+
+  // сувенир с карточки летит на полочку (при «меньше движения» — сразу на месте)
+  async function dropSouvenir(L, kind, fromRect) {
+    if (L.lid === 'demo-letter' && !shelfLocal.some((x) => x.lid === L.lid)) {
+      shelfLocal.push({ kind, from: L.from, at: Date.now(), lid: L.lid });
+    }
+    shelfHold = null;
+    renderShelf(true);
+    const target = [...shelfEl.querySelectorAll('.souv')].find((b) => b.dataset.lid === String(L.lid));
+    if (!target) return;
+    if (reduced || !fromRect || typeof target.animate !== 'function') { target.classList.add('land'); return; }
+    const to = target.getBoundingClientRect();
+    target.style.visibility = 'hidden';
+    const fly = souvIcon(kind, 64);
+    fly.classList.add('souv-fly');
+    Object.assign(fly.style, { left: `${fromRect.left + fromRect.width / 2 - 32}px`, top: `${fromRect.top + fromRect.height / 2 - 32}px` });
+    document.body.append(fly);
+    const dx = to.left + to.width / 2 - (fromRect.left + fromRect.width / 2);
+    const dy = to.top + to.height / 2 - (fromRect.top + fromRect.height / 2);
+    const k = 34 / 64;
+    try {
+      await fly.animate([
+        { transform: 'translate(0, 0) scale(1) rotate(0)' },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) scale(.85) rotate(-25deg)`, offset: 0.45 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${k}) rotate(0)` },
+      ], { duration: 950, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    } catch {}
+    fly.remove();
+    target.style.visibility = '';
+    target.classList.add('land');
+    play('pet');
+  }
+
+  // письмо из pendingLetter: ждём, пока background положит его в state.mail.received
+  async function waitLetter(lid, ms = 4000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const r = receivedBy(lid);
+      if (r) return r;
+      if (Date.now() > end) return null;
+      await new Promise((res) => setTimeout(res, 150));
+    }
+  }
+
+  const whenVisible = () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', function on() {
+    if (!document.hidden) { document.removeEventListener('visibilitychange', on); r(); }
+  })) : Promise.resolve());
+
+  // приход: сначала гости (если в письме был пруд), потом карточка письма
+  async function arrivals() {
+    let pl = null;
+    if (!letterDemo) {
+      const got = await chrome.storage.local.get('pendingLetter').catch(() => null);
+      pl = got?.pendingLetter ?? null;
+      if (pl) {
+        // забирает одна вкладка; старое просто выбрасываем
+        await chrome.storage.local.remove('pendingLetter').catch(() => {});
+        const age = Date.now() - Number(pl.at);
+        if (!(age >= -60000 && age < LETTER_FRESH) || typeof pl.lid !== 'string' || !pl.lid) pl = null;
+      }
+      // сувенир этого письма появится на полочке, когда долетит с карточки
+      if (pl) { shelfHold = pl.lid; try { renderShelf(true); } catch {} }
+    }
+    try { await maybeVisit(); } catch {}
+    let L = null;
+    if (letterDemo) L = pondDemo.letter;
+    else if (pl) L = await waitLetter(pl.lid);
+    if (!L) { shelfHold = null; try { renderShelf(true); } catch {} return; }
+    await whenVisible();
+    try { await openLetterCard(L); } catch { letterOpen = false; letterEl.hidden = true; shelfHold = null; renderShelf(true); }
+  }
+
   // ---------- гости из pendingVisit (pondvisit.js) ----------
 
   const VISIT_FRESH = 10 * 60 * 1000;
@@ -2483,7 +2989,8 @@ function start() {
       await chrome.storage.local.remove('pendingVisit').catch(() => {});
       const age = Date.now() - Number(pv.at);
       if (!(age >= -60000 && age < VISIT_FRESH) || typeof pv.code !== 'string') return;
-      visit = State.decodeVisit?.(pv.code) ?? null;
+      // POND2 (письмо с прудом) и старый POND1; без visitFromCode (старый state.js) — только POND1
+      try { visit = (State.visitFromCode ?? State.decodeVisit)?.(pv.code) ?? null; } catch { visit = null; }
     }
     if (!visit) return;
     // вкладка открыта в фоне — гости придут, когда на неё посмотрят
@@ -2508,9 +3015,8 @@ function start() {
   new MutationObserver(() => { todosOpen = !!$('todos').querySelector('.todo-panel.open'); })
     .observe($('todos'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
 
-  // свободная маленькая кувшинка для прыжка: без гостей, улитки и праздничной тыквы, ближайшая
-  function neighborPad(rel) {
-    const m = Math.min(W, H);
+  // свободная маленькая кувшинка, ближайшая к большой: без гостей, улитки и праздничной тыквы
+  function nearestFreePad() {
     const guestsHere = !!family?.guests?.length;
     let best = null;
     smallPads.forEach((sp, i) => {
@@ -2519,11 +3025,18 @@ function start() {
       if (i === 3 && season.holiday === 'halloween') return;
       const x = sp.x * W, y = sp.y * H + Math.sin(sceneT / 2600 + sp.a) * 2;
       const d = Math.hypot(x - pad.x, y - pad.y);
-      if (!best || d < best.d) best = { d, ...rel(x, y), scale: clamp((sp.r * m) / pad.rx * 1.6, 0.25, 0.5) };
+      if (!best || d < best.d) best = { d, i, sp, x, y };
     });
+    return best;
+  }
+
+  // соседняя кувшинка для прыжка; занята лягушкой друга — прыгать некуда
+  function neighborPad(rel) {
+    if (buddyNow()) return null;
+    const best = nearestFreePad();
     if (!best) return null;
-    const { d, ...n } = best;
-    return n;
+    const m = Math.min(W, H);
+    return { ...rel(best.x, best.y), scale: clamp((best.sp.r * m) / pad.rx * 1.6, 0.25, 0.5) };
   }
 
   function idleWorld(rel) {
@@ -2638,7 +3151,7 @@ function start() {
     const ax = frogX + FS / 2, ay = frogY + FS;
     const rel = (x, y) => ({ x: (x - ax) / FS, y: (y - ay) / FS });
     if (idle && state) {
-      idle.setBusy(todosOpen || !!gift || paused || $('visit').childElementCount > 0 || cardBtn.disabled);
+      idle.setBusy(todosOpen || !!gift || paused || $('visit').childElementCount > 0 || cardBtn.disabled || letterOpen);
       try { plan = idle.update(dt, now, idleWorld(rel)); } catch { plan = null; }
     } else plan = null;
     const bob = drawPond(sceneT, sdt);
@@ -2701,6 +3214,7 @@ function start() {
     drawTaskFlies(now);
     if (season.holiday === 'newyear') drawGarland(sceneT);
     if (state?.asleep) drawZ(reduced ? sceneT : now);
+    if (buddyBox) drawBuddyZ(reduced ? sceneT : now);
     drawPopups(now);
     if (!reduced) {
       drawBat(now);
@@ -2743,5 +3257,5 @@ function start() {
   if (!document.hidden) startClock();
   else tickClock();
   wake();
-  maybeVisit();
+  arrivals();
 }
