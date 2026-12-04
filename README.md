@@ -5,7 +5,8 @@
 <p align="center">
   <b>A tiny virtual pet for your browser.</b><br>
   A sleepy frog lives in your Chrome toolbar and on your new tab page, eats the tabs you close,<br>
-  naps when you lock your screen, and very slowly starts a family. 🐸🪷
+  naps when you lock your screen, very slowly starts a family —<br>
+  and sometimes writes letters to your friends' frogs. 🐸🪷✉️
 </p>
 
 <p align="center">
@@ -13,7 +14,7 @@
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-6e8b4c">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e8b4c">
   <img alt="Privacy" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-a6b982">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-85%20passing-6e8b4c">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-102%20passing-6e8b4c">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-1d2616">
 </p>
 
@@ -22,7 +23,7 @@
 ## Why
 
 Most tab managers nag you. Froggotchi just gets hungry.
-Close a tab — the frog eats it. Too many tabs — it's stuffy in the pond. Sit through a 25‑minute focus session — the frog dozes next to you and is proud of you afterwards. Nobody dies, there are no notifications, and nothing ever leaves your browser.
+Close a tab — the frog eats it. Too many tabs — it's stuffy in the pond. Sit through a 25‑minute focus session — the frog dozes next to you and is proud of you afterwards. Nobody dies, there are no notifications, and nothing ever leaves your browser — unless you copy a letter code and send it to a friend yourself.
 
 It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **pomodoro / focus timer**, a tiny **to‑do list** and a **cozy new tab page** — wearing a frog costume.
 
@@ -83,15 +84,14 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - Unfinished tasks simply carry over. After a week the frog sighs at one, that's all — no penalties.
 - Fair play: a task has to live at least 10 minutes to count, max 5 rewarded per day, and un‑ticking/re‑ticking gives nothing.
 
-### 🎮 Fly Swatter, postcards and visits
+### 🎮 Fly Swatter and postcards
 - **Fly Swatter** — a 30‑second mini‑game on the new tab: click flies, the frog does the rest. Golden flies, combos up to ×5, a personal record.
 - **Pond postcard** — save a PNG of your pond with the family, decor, season or holiday, a stamp and a postmark. Made locally, ready to share.
-- **Visit a friend's pond** — make an invite code; your friend opens it and your frog (with partner and kids) swims over to say hi for a little while.
 
 ### ✉️ Pond mail
 Everything social in Froggotchi follows one rule: **your friend can ignore it completely and nothing bad happens.** No servers, no "online" status, no streaks, no nagging.
 
-- **Letters** — one code (`POND2.…`) you send however you like. It can carry a short note (80 characters), a little **souvenir** (a shell, a pebble, a feather, an acorn, a message in a bottle or a four‑leaf clover), a snapshot of your pond so your frog swims over for a visit, and how many focus sessions you did today.
+- **Letters** — written in the popup (**… → Letter to a friend**) or in settings. One code (`POND2.…`) you send however you like. It can carry a short note (80 characters), a little **souvenir** (a shell, a pebble, a feather, an acorn, a message in a bottle or a four‑leaf clover), a snapshot of your pond so your frog swims over for a visit, and how many focus sessions you did today.
 - **The shelf** — souvenirs from friends sit on a driftwood shelf by the water. Hover one to see who sent it and the note it came with.
 - **Focus buddy** — if the letter says you focused today, your frog dozes on a neighbouring lily pad in your friend's pond for a couple of hours with a little sign: "Tina · focus: 4". No stat bonuses — just company.
 - **Family across ponds** — gift a froglet, and later any letter from that friend tells your pond how it's doing: *"Moss and Kate are parents now! Little ones in their pond: 3."*
@@ -114,12 +114,12 @@ Everything social in Froggotchi follows one rule: **your friend can ignore it co
 ### 🥚 Growing up and a family
 - A new frog starts as a **tadpole**, becomes a **froglet** after a day and an adult after 60 hours.
 - Take good care of it for 3 days and **a partner swims over**. Then come **eggs → tadpoles → froglets**, who hop off into the wide world.
-- **Gift a froglet to a friend** as a code or a `.froggo` file. Only froglets from your own brood — never the main frog. It settles on a little lily pad in your friend's pond and may grow up to become their frog's partner.
+- **Gift a froglet to a friend** as a code or a `.froggo` file (your friend opens it in **Settings → Pond mail**). Only froglets from your own brood — never the main frog. It settles on a little lily pad in your friend's pond and may grow up to become their frog's partner.
 
 ### 🏡 A pond that comes alive
 - **Names.** Name your frog; partners and froglets get cute names of their own (*Bloop*, *Puddle*, *Moss*…), and a gifted froglet keeps its name in your friend's pond.
 - **The pond gets cozier** as you focus and eat tabs: stones, a blooming water lily, a snail, a fish under the surface, a dragonfly on the reeds, a paper lantern that glows at night.
-- **Album** — everyone who ever lived in the pond: froglets who left or were gifted, guests, partners.
+- **Album** — everyone who ever lived in the pond (froglets who left or were gifted, guests, partners), plus the souvenir shelf, pond news and your badges.
 - **Quiet pond sounds** — rain, a distant frog chorus or wind in the reeds, synthesized on the fly. Off by default; a speaker button (or **M**) on the new tab mutes it instantly.
 - **Holidays**: a witch hat and pumpkins at Halloween, flowers and petals in spring, and a **birthday cake** with candles — every month during the frog's first year, then once a year.
 
@@ -131,6 +131,7 @@ Everything social in Froggotchi follows one rule: **your friend can ignore it co
 - **Backup** the frog to a file and restore it.
 - **Respects "reduce motion"**: the system setting (or `?reduced=1`) calms everything down — slower flies, no ripples or bouncing, only quiet idle moves.
 - **Easy on the battery**: animations pause when the tab is hidden and drop to a few frames per second when nothing is happening.
+- **Shortcuts** on the new tab: **T** — to‑dos, **M** — pond sounds, **Esc** — close whatever is open.
 - English and Russian UI.
 
 <p align="center"><img src="docs/stages.png" alt="All the faces: tadpole, froglet and adult in different palettes and outfits" width="80%"></p>
@@ -162,21 +163,62 @@ Everything lives in `chrome.storage` in your browser. No servers, no analytics, 
 
 Open tabs are only **counted** — the extension can't read their addresses or titles.
 
+Letters, invites and gifts are plain text codes. They are created on your machine and go wherever **you** paste them; the extension never sends them anywhere. A letter contains only what you see in the form — the frog's name and look, your note, the souvenir, the pond snapshot and today's focus count. The codes aren't encrypted, so don't put secrets in notes.
+
 ## Under the hood
 
 - **Manifest V3, plain ES modules, no build step, zero dependencies.**
 - Nothing ticks in the background: the state stores timestamps and is recalculated on every event (`state.js`), so the frog keeps "living" even while the browser is closed.
 - **Every frog is drawn procedurally on `<canvas>`** (`frog.js`) — eyelids, brows, mouth, palettes, outfits and the tongue are parameters, not sprites.
 - Sounds are synthesized with the Web Audio API — no audio files.
-- Tests use the built‑in `node --test` with tiny `chrome.*` stubs — still zero dependencies. Run `npm test`; GitHub Actions runs them on every push in two time zones.
+- Codes (`FROG1.`, `POND1.`, `POND2.`) are base64url JSON, validated strictly on decode: wrong shape, wrong length or unknown fields → rejected, notes are shown as plain text only.
+- Tests use the built‑in `node --test` with tiny `chrome.*` stubs — still zero dependencies. Run `npm test` (102 tests); a GitHub Actions workflow runs them in two time zones.
 
 ## Contributing
 
 Ideas, bug reports and frog puns are welcome in [Issues](https://github.com/froggychips/froggotchi/issues). PRs too — keep it dependency‑free and cozy.
 
+The new tab has a playground built in — add these to `newtab.html` to see any state without waiting days for it:
+
+| Parameter | Shows |
+|---|---|
+| `?family=demo` / `?family=arrive` | partner, eggs, tadpoles, froglets and a guest / the partner swimming in |
+| `?season=winter\|spring\|summer\|autumn`, `?holiday=newyear\|halloween\|birthday` | seasons and holidays |
+| `?stage=tadpole\|froglet\|adult` | growth stages |
+| `?decor=all` | every bit of pond decor |
+| `?todos=demo`, `?bloom=1` | the to‑do panel, the lily of the day |
+| `?idle=croak\|dive\|hop\|doze\|chat\|lean\|…` | a specific idle behaviour |
+| `?shelf=demo`, `?buddy=demo`, `?news=demo`, `?letter=demo`, `?visit=demo` | pond mail |
+| `?reduced=1` | reduce‑motion mode |
+
+Parameters combine: `newtab.html?family=demo&season=summer&idle=chat`.
+
+## Changelog
+
+- **0.7** — Pond mail: letters with notes and souvenirs, the shelf, a focus buddy, news about gifted and departed froglets.
+- **0.6** — To‑dos that feed the frog, idle life, Fly Swatter, postcards, visits, badges, reduce motion, tests.
+- **0.5** — Names, the album, pond decor, ambient sounds with a mute button, holidays and birthdays.
+- **0.4** — Family: a partner, eggs, tadpoles, froglets and gifting them to friends.
+- **0.3** — Growing up, seasons, zombie tabs, the diary, letting the frog out, ribbits, backups.
+- **0.2** — The pond on the new tab, focus mode, outfits, weather.
+
+Full notes are in [Releases](https://github.com/froggychips/froggotchi/releases).
+
 ## По‑русски
 
-**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, ест сделанные задачи из списка дел на новой вкладке (каждая превращается в муху), сама по себе квакает, ныряет, дремлет и чешется, пока ты не трогаешь мышь, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. У всех есть имена, пруд постепенно обживается (камни, улитка, рыбка, фонарик), есть альбом со значками, мини‑игра «Мухобойка», открытка из пруда, «почта пруда» (письма с записками и сувенирами, полочка у воды, лягушка друга дремлет рядом после его фокусов, весточки от подаренных и ушедших лягушат), режим «меньше движения», тихие звуки пруда с кнопкой заглушения и праздники — от Хэллоуина до дня рождения лягушки с тортиком. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
+**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке.
+
+- **Ест закрытые вкладки.** Когда открыто больше 15, ей душно. «Вкладки‑зомби» можно съесть разом.
+- **Чувствует.** Сытость, настроение и бодрость видны по лицу. Засыпает, когда блокируешь экран, и сама ложится ночью. Не умирает.
+- **Пруд на новой вкладке**: мухи (клик — и язык), сезоны, погода по настроению, праздники, тихие звуки с кнопкой заглушения (**M**).
+- **Живёт сама**: чешется, квакает, ныряет, прыгает на соседнюю кувшинку, дремлет и смотрит на тебя, пока не трогаешь мышь.
+- **Фокус 25 минут** — сидит рядом и дремлет.
+- **Список дел** (**T**): сделанное дело превращается в муху, а когда закрыто всё за день, распускается кувшинка. Без штрафов.
+- **Растёт и заводит семью**: головастик → лягушонок → взрослая, пара, икра, лягушата. Лягушонка можно подарить другу.
+- **Почта пруда**: письмо с запиской и сувениром. Подарки встают на полочку у воды. После фокусов друга его лягушка дремлет у тебя на кувшинке. Приходят весточки о подаренных и ушедших лягушатах. Никаких серверов, стриков и «давно не писал».
+- **Ещё**: имена, обживающийся пруд, альбом и 19 значков, «Мухобойка», открытка из пруда, режим «меньше движения», дневник, резервная копия.
+
+Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions` (см. Install выше).
 
 ## License
 
