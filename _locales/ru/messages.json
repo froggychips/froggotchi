@@ -1,0 +1,19 @@
+{
+  "name": { "message": "Froggotchi" },
+  "description": { "message": "Сонная лягушка в панели браузера, которая ест закрытые вкладки." },
+  "satiety": { "message": "Сытость" },
+  "mood": { "message": "Настроение" },
+  "energy": { "message": "Бодрость" },
+  "feed": { "message": "Кормить" },
+  "pet": { "message": "Погладить" },
+  "sleep": { "message": "Спать" },
+  "wake": { "message": "Разбудить" },
+  "status_sleeping": { "message": "Хр-р-р…" },
+  "status_hungry": { "message": "Есть хочу. Закрой вкладку — я её съем." },
+  "status_tabs": { "message": "Открыто вкладок: $1. Душно (больше $2 — перебор)." },
+  "status_tired": { "message": "Глаза слипаются." },
+  "status_sad": { "message": "Скучно как-то. Погладишь?" },
+  "status_happy": { "message": "Жизнь хороша." },
+  "status_ok": { "message": "Сижу. Квакаю про себя." },
+  "stats": { "message": "День $1 · съедено вкладок: $2" }
+}

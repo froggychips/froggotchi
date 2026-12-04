@@ -1,0 +1,39 @@
+:root {
+  --bg: #f3f1e4;
+  --ink: #1d2616;
+  --muted: #6b7259;
+  --accent: #6e8b4c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1f241a; --ink: #e8ead9; --muted: #a2a88e; --accent: #8fae68; color-scheme: dark; }
+  canvas { background: radial-gradient(circle at 50% 54%, #d9d8c2 0 60%, transparent 61%); }
+}
+body {
+  margin: 0;
+  width: 260px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+main { padding: 12px 16px 14px; display: flex; flex-direction: column; align-items: center; }
+canvas { width: 200px; height: 200px; cursor: pointer; }
+#status { margin: 4px 0 10px; min-height: 2.8em; text-align: center; }
+.bars { list-style: none; padding: 0; margin: 0 0 12px; width: 100%; }
+.bars li { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 8px; margin: 4px 0; color: var(--muted); }
+meter { width: 100%; height: 10px; }
+.buttons { display: flex; gap: 6px; width: 100%; }
+button {
+  flex: 1;
+  padding: 7px 4px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--accent); color: #fff; }
+button:disabled { opacity: .4; cursor: default; }
+footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: center; }

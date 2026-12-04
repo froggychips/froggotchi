@@ -1,0 +1,19 @@
+{
+  "name": { "message": "Froggotchi" },
+  "description": { "message": "A sleepy frog that lives in your toolbar and eats the tabs you close." },
+  "satiety": { "message": "Food" },
+  "mood": { "message": "Mood" },
+  "energy": { "message": "Energy" },
+  "feed": { "message": "Feed" },
+  "pet": { "message": "Pet" },
+  "sleep": { "message": "Sleep" },
+  "wake": { "message": "Wake up" },
+  "status_sleeping": { "message": "Zzz…" },
+  "status_hungry": { "message": "Hungry. Close a tab — I'll eat it." },
+  "status_tabs": { "message": "$1 tabs open. It's stuffy in here (more than $2 is too many)." },
+  "status_tired": { "message": "Can barely keep my eyes open." },
+  "status_sad": { "message": "Kinda lonely. Pet me?" },
+  "status_happy": { "message": "Life is good." },
+  "status_ok": { "message": "Just sitting here. Froggin'." },
+  "stats": { "message": "Day $1 · tabs eaten: $2" }
+}
