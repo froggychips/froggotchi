@@ -15,5 +15,6 @@
   "status_sad": { "message": "Kinda lonely. Pet me?" },
   "status_happy": { "message": "Life is good." },
   "status_ok": { "message": "Just sitting here. Froggin'." },
+  "status_annoyed": { "message": "Okay, that's enough petting." },
   "stats": { "message": "Day $1 · tabs eaten: $2" }
 }

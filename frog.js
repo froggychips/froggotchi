@@ -8,6 +8,8 @@
 //   mouthOpen 0..1   открытый рот (ест)
 //   look     -1..1   куда смотрят зрачки по горизонтали
 //   breath    0..1   фаза «дыхания» (лёгкое сплющивание)
+//   joy       0..1   >0.5 — зажмурилась от удовольствия (глаза ^ ^)
+//   shiftX           сдвиг по горизонтали (мотает головой)
 
 const INK = '#1d2616';
 const SKIN_TOP = '#7f9d5a';
@@ -16,7 +18,7 @@ const LID = '#6c8a4a';
 const BELLY = '#a6b982';
 const EYE = '#e6e3a3';
 
-export const DEFAULT_FACE = { lid: 0.45, brow: 0.5, mouth: 0.35, mouthOpen: 0, look: 0, breath: 0 };
+export const DEFAULT_FACE = { lid: 0.45, brow: 0.5, mouth: 0.35, mouthOpen: 0, look: 0, breath: 0, joy: 0, shiftX: 0 };
 
 export function drawFrog(ctx, size, face = {}) {
   const f = { ...DEFAULT_FACE, ...face };
@@ -27,6 +29,7 @@ export function drawFrog(ctx, size, face = {}) {
   ctx.scale(size / 100, size / 100);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  ctx.translate(f.shiftX, 0);
 
   // дыхание: чуть шире и ниже, опора — низ картинки
   const b = f.breath * 0.025;
@@ -71,7 +74,9 @@ export function drawFrog(ctx, size, face = {}) {
   for (const [cx, side] of [[31, -1], [69, 1]]) {
     const cy = 41;
     const r = 11;
-    const lidY = cy - r + Math.min(1, Math.max(0, f.lid)) * 2 * r;
+    const joyful = f.joy > 0.5;
+    const lid = joyful ? 1 : f.lid;
+    const lidY = cy - r + Math.min(1, Math.max(0, lid)) * 2 * r;
 
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -93,12 +98,17 @@ export function drawFrog(ctx, size, face = {}) {
 
     // край века
     const dy = lidY - cy;
-    if (f.lid >= 0.97) {
+    if (joyful) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, cy + 4);
+      ctx.quadraticCurveTo(cx, cy - 5, cx + 7, cy + 4);
+      ctx.stroke();
+    } else if (lid >= 0.97) {
       ctx.beginPath();
       ctx.moveTo(cx - 7, cy + 2);
       ctx.quadraticCurveTo(cx, cy + 7, cx + 7, cy + 2);
       ctx.stroke();
-    } else if (f.lid > 0.03 && Math.abs(dy) < r) {
+    } else if (lid > 0.03 && Math.abs(dy) < r) {
       const w = Math.sqrt(r * r - dy * dy);
       ctx.beginPath();
       ctx.moveTo(cx - w, lidY);
