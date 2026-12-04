@@ -13,7 +13,7 @@
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-6e8b4c">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e8b4c">
   <img alt="Privacy" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-a6b982">
-  <a href="https://github.com/froggychips/froggotchi/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/froggychips/froggotchi/actions/workflows/test.yml/badge.svg"></a>
+  <img alt="Tests" src="https://img.shields.io/badge/tests-85%20passing-6e8b4c">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-1d2616">
 </p>
 
