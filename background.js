@@ -1,8 +1,8 @@
-import { newState, advance, actions, needsAttention, isNight, inFocus, nightCheck } from './state.js';
+import { newState, advance, actions, needsAttention, isNight, inFocus, nightCheck, isZombie, markSleep, importState } from './state.js';
 import { drawFrog, faceFor } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
-const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly'];
+const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState'];
 
 // Все записи состояния идут через эту очередь, чтобы закрытие вкладки
 // и клик в попапе не затёрли друг друга.
@@ -12,7 +12,9 @@ function update(fn) {
     const { state } = await chrome.storage.local.get('state');
     const now = Date.now();
     // advance сам начисляет награду за истёкший фокус (один раз — focusUntil тут же обнуляется)
-    let s = advance({ ...newState(now), ...state }, now);
+    // лягушки, заведённые до появления роста (у них ещё нет дневника), остаются взрослыми
+    const legacy = state && !('log' in state);
+    let s = advance({ ...newState(now), ...state, ...(legacy ? { grown: true } : {}) }, now);
     s.night = isNight(now);
     s = nightCheck(s, now);
     s = (await fn(s)) ?? s;
@@ -27,7 +29,22 @@ function update(fn) {
 
 async function countTabs(s) {
   const tabs = await chrome.tabs.query({}); // без разрешения "tabs" адреса страниц не видны — и не нужны
-  return { ...s, tabs: tabs.length };
+  const now = Date.now();
+  return { ...s, tabs: tabs.length, zombies: tabs.filter((t) => isZombie(t, now)).length };
+}
+
+// Вкладки, которые закрыли мы сами в eatZombies: onRemoved не должен считать их второй раз.
+const eatenIds = new Set();
+
+async function eatZombies(s, out) {
+  const now = Date.now();
+  const ids = (await chrome.tabs.query({})).filter((t) => isZombie(t, now)).map((t) => t.id);
+  ids.forEach((id) => eatenIds.add(id)); // до remove: onRemoved может прийти раньше, чем resolve
+  const res = await Promise.allSettled(ids.map((id) => chrome.tabs.remove(id)));
+  let n = 0;
+  res.forEach((r, i) => (r.status === 'fulfilled' ? n++ : eatenIds.delete(ids[i])));
+  out.n = n;
+  return countTabs(actions.eatZombies(s, n));
 }
 
 // Будильники фокуса: 'focus-end' — на конец, 'focus-tick' — раз в минуту для бейджа.
@@ -116,7 +133,9 @@ chrome.runtime.onStartup.addListener(() => update(countTabs));
 chrome.alarms.onAlarm.addListener(() => update(countTabs));
 
 chrome.tabs.onCreated.addListener(() => update(async (s) => countTabs(actions.tabOpened(s))));
-chrome.tabs.onRemoved.addListener((_id, info) => {
+chrome.tabs.onRemoved.addListener((id, info) => {
+  // уже засчитана в eatZombies
+  if (eatenIds.delete(id)) return update(countTabs);
   // закрытие целого окна или браузера — не «еда»
   if (info.isWindowClosing) return update(countTabs);
   update(async (s) => countTabs(actions.eatTab(s))).then(tongue, () => {});
@@ -125,13 +144,31 @@ chrome.tabs.onRemoved.addListener((_id, info) => {
 // заблокировал экран — лягушка ложится спать, вернулся — просыпается
 chrome.idle.onStateChanged.addListener((st) => {
   update((s) => {
-    if (st === 'locked' && !s.asleep) return { ...s, asleep: true, autoSleep: true };
+    if (st === 'locked' && !s.asleep) return markSleep({ ...s, asleep: true, autoSleep: true }, s.last);
     if (st === 'active' && s.autoSleep === true) return { ...s, asleep: false, autoSleep: false };
   });
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  const act = MESSAGES.includes(msg?.type) ? actions[msg.type] : null;
+  const type = MESSAGES.includes(msg?.type) ? msg.type : 'get';
+  if (type === 'importState') {
+    // проверяем до очереди: мусор не трогает состояние
+    if (!importState(msg.state)) {
+      reply({ error: 'invalid' });
+      return false;
+    }
+    update(() => countTabs(importState(msg.state, Date.now()))).then(reply, () => reply({ error: 'invalid' }));
+    return true;
+  }
+  if (type === 'eatZombies') {
+    const out = { n: 0 };
+    update((s) => eatZombies(s, out)).then((s) => {
+      reply(s);
+      if (out.n > 0) tongue(); // одна анимация на всю пачку
+    });
+    return true;
+  }
+  const act = type === 'get' ? null : actions[type];
   update((s) => (act ? act(s) : countTabs(s))).then(reply);
   return true; // ответ асинхронный
 });

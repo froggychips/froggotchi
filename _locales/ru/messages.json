@@ -109,5 +109,119 @@
   },
   "options_saved": {
     "message": "Сохранено"
+  },
+  "status_zombies": {
+    "message": "Тут вкладки, которые не открывали уже несколько дней. Зомби. Можно я их съем…"
+  },
+  "popup_zombies": {
+    "message": "Протухших вкладок: $1. Съесть?"
+  },
+  "popup_zombies_eat": {
+    "message": "Съесть"
+  },
+  "popup_zombies_hint": {
+    "message": "Их не открывали больше трёх дней"
+  },
+  "popup_diary": {
+    "message": "Дневник"
+  },
+  "popup_diary_back": {
+    "message": "Назад к лягушке"
+  },
+  "popup_visit": {
+    "message": "Выпустить на страницу"
+  },
+  "popup_visit_hint": {
+    "message": "Лягушка минутку погуляет по этой странице"
+  },
+  "popup_visit_denied": {
+    "message": "Сюда меня не пускают. Тут служебная страница."
+  },
+  "popup_grow_in": {
+    "message": "Вырастет через $1 ч"
+  },
+  "diary_title": {
+    "message": "Неделя"
+  },
+  "diary_subtitle": {
+    "message": "Что было за последние 7 дней"
+  },
+  "diary_eaten": {
+    "message": "Съедено вкладок"
+  },
+  "diary_flies": {
+    "message": "Поймано мух"
+  },
+  "diary_focus": {
+    "message": "Фокус-сессий"
+  },
+  "diary_petted": {
+    "message": "Поглаживаний"
+  },
+  "diary_sleep": {
+    "message": "Обычно засыпает"
+  },
+  "diary_best": {
+    "message": "Лучший день"
+  },
+  "diary_best_value": {
+    "message": "$1 · $2 вкл."
+  },
+  "diary_empty": {
+    "message": "Тихая неделя. Даже записать нечего."
+  },
+  "options_sound": {
+    "message": "Звуки (ква)"
+  },
+  "options_sound_hint": {
+    "message": "Тихое «ква», когда гладят, кормят или ловится муха. По умолчанию выключено — вдруг вокруг опенспейс."
+  },
+  "options_sound_listen": {
+    "message": "Послушать"
+  },
+  "options_backup": {
+    "message": "Резервная копия"
+  },
+  "options_backup_hint": {
+    "message": "Лягушка живёт только в этом браузере. Сохрани её в файл — на всякий случай."
+  },
+  "options_export": {
+    "message": "Сохранить в файл"
+  },
+  "options_export_done": {
+    "message": "Сохранено. Теперь лягушка ещё и файл."
+  },
+  "options_export_empty": {
+    "message": "Сохранять пока нечего — лягушка ещё не вылупилась."
+  },
+  "options_import": {
+    "message": "Загрузить из файла"
+  },
+  "options_import_ask": {
+    "message": "Текущая лягушка будет заменена той, что в файле."
+  },
+  "options_import_confirm": {
+    "message": "Точно заменить?"
+  },
+  "options_import_cancel": {
+    "message": "Передумать"
+  },
+  "options_import_done": {
+    "message": "Лягушка восстановлена. Моргает, будто ничего не было."
+  },
+  "options_import_failed": {
+    "message": "Не получилось восстановить:"
+  },
+  "options_import_bad_file": {
+    "message": "Это не лягушка. Нужен .json, сохранённый здесь же."
+  },
+  "visit_label": {
+    "message": "Froggotchi в гостях. Клик — и она попрощается."
+  },
+  "visit_hello": {
+    "message": "Я тут мимо проходила…"
+  },
+  "visit_bye": {
+    "message": "Ква. Ну, я пошла."
   }
 }

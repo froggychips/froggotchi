@@ -2,7 +2,7 @@
 
 A sleepy frog that lives in your Chrome toolbar. It gets hungry, bored and tired, and it **eats the tabs you close**.
 
-![new tab](docs/newtab.png)
+![new tab in winter](docs/newtab-winter.png)
 
 <img src="docs/popup.png" width="260" alt="popup"> <img src="docs/newtab-night.png" width="520" alt="catching a fly at night">
 
@@ -19,6 +19,13 @@ A sleepy frog that lives in your Chrome toolbar. It gets hungry, bored and tired
 - **Outfits.** 50 tabs eaten — a hat, 200 — a crown, 500 — glasses.
 - **Weather and night.** Rain over the frog when it's sad, sun when it's happy, a moon at night. After midnight it yawns, and after 2 AM it hints that you should go to bed.
 - **Petting has limits.** Pet it and it squints happily with hearts; keep spamming and it gets annoyed.
+- **It grows up.** A new frog starts as a tadpole swimming around the lily pad, becomes a froglet after a day, and an adult after 60 hours.
+- **Seasons.** Snow, ice and a scarf in winter, a party hat and string lights around New Year, floating leaves in autumn, dragonflies in summer.
+- **Zombie tabs.** Tabs nobody has opened for 3+ days go stale — the frog offers to eat them all at once.
+- **Diary.** A weekly summary: tabs eaten, flies caught, focus sessions, when the frog usually falls asleep, best day.
+- **Visits.** "Let the frog out on this page" — it hops around the corner of the current page for a minute, chasing your cursor. Uses `activeTab`: only the page you're on, only when you click.
+- **Ribbit.** An optional synthesized croak (off by default).
+- **Backup.** Save the frog to a file and load it back in settings.
 - **Nobody dies.** If you're gone for a long time, the frog just dozes and waits for you.
 
 Click the frog to pet it. It follows your cursor.
@@ -34,7 +41,7 @@ No build step, no dependencies.
 
 ## Privacy
 
-Permissions: `storage`, `alarms`, `idle` (plus a new tab override). The extension counts open tabs but **can't see their URLs or titles** (it doesn't request the `tabs` permission). Nothing leaves your browser.
+Permissions: `storage`, `alarms`, `idle`, `activeTab`, `scripting` (plus a new tab override). `activeTab` + `scripting` are only used when you press "Let the frog out" — the extension gets access to that one tab, at that moment. The extension counts open tabs but **can't see their URLs or titles** (it doesn't request the `tabs` permission). Nothing leaves your browser.
 
 ## Under the hood
 
@@ -48,4 +55,6 @@ MIT
 
 ## All the faces
 
-![faces](docs/faces-all.png)
+![stages](docs/stages.png)
+
+<img src="docs/visit.png" width="600" alt="frog visiting a page">

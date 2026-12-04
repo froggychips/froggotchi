@@ -48,12 +48,48 @@ button:disabled { opacity: .4; cursor: default; }
 #focusRun[hidden] { display: none; }
 #focusTimer { flex: 1; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
 #stopFocus { flex: 0 0 auto; padding: 5px 10px; }
-.gear {
+.corner {
   position: absolute; top: 6px; right: 6px; z-index: 1;
   flex: none; width: 24px; height: 24px; padding: 0;
   border: none; border-radius: 50%;
   font-size: 16px; line-height: 24px; font-weight: 400;
   color: var(--muted); opacity: .7;
+  display: grid; place-items: center;
 }
-.gear:hover:not(:disabled) { background: transparent; color: var(--ink); opacity: 1; }
-footer { margin-top: 10px; font-size: 11px; color: var(--muted); text-align: center; }
+.corner:hover:not(:disabled) { background: transparent; color: var(--ink); opacity: 1; }
+.diary-btn { right: 32px; }
+.diary-btn .ico-back, .diary-btn[aria-pressed="true"] .ico-book { display: none; }
+.diary-btn[aria-pressed="true"] .ico-back { display: block; }
+.diary-btn[aria-pressed="true"] { color: var(--ink); opacity: 1; }
+#home { width: 100%; display: flex; flex-direction: column; align-items: center; }
+#home[hidden], #diary[hidden], .zombies[hidden] { display: none; }
+footer { margin-top: 10px; width: 100%; font-size: 11px; color: var(--muted); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+/* вторичная кнопка-ссылка */
+button.link {
+  flex: none; padding: 1px 4px; border: none; border-radius: 4px;
+  font-size: 11px; font-weight: 400; color: var(--muted);
+  text-decoration: underline dotted; text-underline-offset: 2px;
+}
+button.link:hover:not(:disabled) { background: transparent; color: var(--ink); }
+
+/* вкладки-зомби: небольшая, но заметная плашка */
+.zombies {
+  width: 100%; box-sizing: border-box; margin: -4px 0 8px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 6px 5px 10px;
+  border: 1.5px dashed var(--accent); border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-size: 12px; line-height: 1.25;
+}
+#zombiesText { flex: 1; cursor: help; }
+#eatZombies { flex: none; padding: 3px 10px; border-width: 1.5px; border-radius: 8px; font-size: 12px; }
+
+/* дневник */
+#diary { width: 100%; padding: 4px 2px 2px; }
+#diary h2 { margin: 2px 0 0; font-size: 17px; }
+#diary .sub { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
+#diary dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; }
+#diary dt { color: var(--muted); }
+#diary dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+#diaryNote { margin: 12px 0 0; text-align: center; }
+#diaryNote:empty { display: none; }

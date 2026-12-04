@@ -14,7 +14,33 @@
         <small data-i18n="options_newtab_hint"></small>
       </span>
     </label>
+    <div class="row-line">
+      <label class="row">
+        <input type="checkbox" id="sound">
+        <span>
+          <b data-i18n="options_sound"></b>
+          <small data-i18n="options_sound_hint"></small>
+        </span>
+      </label>
+      <button type="button" id="listen" class="btn small" data-i18n="options_sound_listen"></button>
+    </div>
     <p id="saved" data-i18n="options_saved" hidden></p>
+
+    <section>
+      <h2 data-i18n="options_backup"></h2>
+      <small class="hint" data-i18n="options_backup_hint"></small>
+      <div class="actions">
+        <button type="button" id="export" class="btn" data-i18n="options_export"></button>
+        <button type="button" id="import" class="btn" data-i18n="options_import"></button>
+        <input type="file" id="file" accept="application/json,.json" hidden>
+      </div>
+      <div id="confirm" class="confirm" hidden>
+        <span id="confirmText"></span>
+        <button type="button" id="confirmYes" class="btn danger" data-i18n="options_import_confirm"></button>
+        <button type="button" id="confirmNo" class="btn ghost" data-i18n="options_import_cancel"></button>
+      </div>
+      <p id="msg" class="msg" role="status" hidden></p>
+    </section>
   </main>
   <script type="module" src="options.js"></script>
 </body>

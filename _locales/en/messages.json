@@ -109,5 +109,119 @@
   },
   "options_saved": {
     "message": "Saved"
+  },
+  "status_zombies": {
+    "message": "Some tabs haven't been opened in days. Zombies. I could eat them…"
+  },
+  "popup_zombies": {
+    "message": "Stale tabs: $1. Eat them?"
+  },
+  "popup_zombies_eat": {
+    "message": "Eat"
+  },
+  "popup_zombies_hint": {
+    "message": "Nobody's opened these in over three days"
+  },
+  "popup_diary": {
+    "message": "Diary"
+  },
+  "popup_diary_back": {
+    "message": "Back to the frog"
+  },
+  "popup_visit": {
+    "message": "Let the frog out on this page"
+  },
+  "popup_visit_hint": {
+    "message": "The frog will wander around this page for a minute"
+  },
+  "popup_visit_denied": {
+    "message": "They won't let me in here. It's a system page."
+  },
+  "popup_grow_in": {
+    "message": "Grows up in $1 h"
+  },
+  "diary_title": {
+    "message": "Week"
+  },
+  "diary_subtitle": {
+    "message": "The last 7 days, as I remember them"
+  },
+  "diary_eaten": {
+    "message": "Tabs eaten"
+  },
+  "diary_flies": {
+    "message": "Flies caught"
+  },
+  "diary_focus": {
+    "message": "Focus sessions"
+  },
+  "diary_petted": {
+    "message": "Pets"
+  },
+  "diary_sleep": {
+    "message": "Usually falls asleep"
+  },
+  "diary_best": {
+    "message": "Best day"
+  },
+  "diary_best_value": {
+    "message": "$1 · $2 tabs"
+  },
+  "diary_empty": {
+    "message": "A quiet week. Nothing to write down."
+  },
+  "options_sound": {
+    "message": "Sounds (ribbit)"
+  },
+  "options_sound_hint": {
+    "message": "A quiet croak when petted, fed or catching a fly. Off by default — some of us work in open spaces."
+  },
+  "options_sound_listen": {
+    "message": "Listen"
+  },
+  "options_backup": {
+    "message": "Backup"
+  },
+  "options_backup_hint": {
+    "message": "The frog lives only in this browser. Save her to a file — just in case."
+  },
+  "options_export": {
+    "message": "Save to file"
+  },
+  "options_export_done": {
+    "message": "Saved. The frog is now also a file."
+  },
+  "options_export_empty": {
+    "message": "Nothing to save yet — the frog hasn't hatched."
+  },
+  "options_import": {
+    "message": "Load from file"
+  },
+  "options_import_ask": {
+    "message": "The current frog will be replaced by the one from the file."
+  },
+  "options_import_confirm": {
+    "message": "Really replace?"
+  },
+  "options_import_cancel": {
+    "message": "Never mind"
+  },
+  "options_import_done": {
+    "message": "Frog restored. She blinks as if nothing happened."
+  },
+  "options_import_failed": {
+    "message": "Couldn't restore:"
+  },
+  "options_import_bad_file": {
+    "message": "That's not a frog. Need a .json saved from here."
+  },
+  "visit_label": {
+    "message": "Froggotchi is visiting. Click to say goodbye."
+  },
+  "visit_hello": {
+    "message": "Just passing by…"
+  },
+  "visit_bye": {
+    "message": "Ribbit. Off I go."
   }
 }

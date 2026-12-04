@@ -1,5 +1,6 @@
-import { drawFrog, faceFor, animateFace, COSMETICS } from './frog.js';
-import { statusKey, TAB_LIMIT } from './state.js';
+import { drawFrog, faceFor, animateFace, COSMETICS, stageFor, seasonFor } from './frog.js';
+import { statusKey, TAB_LIMIT, diarySummary } from './state.js';
+import { croak } from './sound.js';
 
 const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
 const $ = (id) => document.getElementById(id);
@@ -18,8 +19,14 @@ const wctx = setup('weather');
 document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
 document.querySelectorAll('[data-i18n-title]').forEach((el) => {
   el.title = t(el.dataset.i18nTitle);
-  el.setAttribute('aria-label', el.title);
+  if (!el.dataset.i18n) el.setAttribute('aria-label', el.title); // у кнопок с текстом подпись — сам текст
 });
+
+const HOUR = 3600000;
+const GROW_AT = { tadpole: 24 * HOUR, froglet: 60 * HOUR }; // по контракту: стадии от born
+
+// звук — украшение: если что-то не так, попап не ломаем
+const sound = (kind) => Promise.resolve().then(() => croak(kind)).catch(() => {});
 
 let state = null;
 let eatingUntil = 0;
@@ -27,6 +34,8 @@ let reaction = null;   // { kind: 'happy'|'meh'|'annoyed', at }
 const hearts = [];     // { at, x }
 let lookTarget = 0;
 let look = 0;
+let flash = null;      // { key, until } — временная строка статуса
+let season = { season: null, holiday: null };
 
 const inFocus = (s) => (s?.focusUntil ?? 0) > Date.now();
 
@@ -35,7 +44,9 @@ function show(s) {
   for (const k of ['satiety', 'mood', 'energy']) $(k).value = s[k];
   const annoyed = reaction?.kind === 'annoyed' && performance.now() - reaction.at < 3000;
   // укор, фокус и прочее statusKey решает сам
-  $('status').textContent = annoyed ? t('status_annoyed') : t(statusKey(s), [String(s.tabs), String(TAB_LIMIT)]);
+  $('status').textContent = flash && performance.now() < flash.until ? t(flash.key)
+    : annoyed ? t('status_annoyed') : t(statusKey(s), [String(s.tabs), String(TAB_LIMIT)]);
+  season = seasonFor(Date.now());
   $('toggleSleep').textContent = t(s.asleep ? 'wake' : 'sleep');
   $('feed').disabled = s.asleep;
   $('pet').disabled = s.asleep || inFocus(s); // в фокусе она дремлет — не трогаем
@@ -44,10 +55,25 @@ function show(s) {
   $('stats').textContent = t('stats', [String(days), String(s.eaten)]);
   showCosmetic(s);
   showFocus(s);
+  showZombies(s);
+  if (!$('diary').hidden) showDiary(s);
 }
 
-// следующий наряд за съеденные вкладки
+// вкладки-зомби: давно не открывались
+function showZombies(s) {
+  const n = s.zombies ?? 0;
+  $('zombies').hidden = n <= 0;
+  if (n > 0) $('zombiesText').textContent = t('popup_zombies', [String(n)]);
+  $('eatZombies').disabled = s.asleep;
+}
+
+// следующий наряд за съеденные вкладки; головастику — сколько до лягушонка
 function showCosmetic(s) {
+  if (stageFor(s, Date.now()) === 'tadpole') {
+    const h = Math.max(1, Math.ceil((s.born + GROW_AT.tadpole - Date.now()) / HOUR));
+    $('cosmetic').textContent = t('popup_grow_in', [String(h)]);
+    return;
+  }
   const next = COSMETICS.find((c) => (s.eaten ?? 0) < c.at);
   $('cosmetic').textContent = next
     ? t('popup_cosmetic_next', [t(`cosmetic_${next.key}`), String(next.at - (s.eaten ?? 0))])
@@ -73,6 +99,59 @@ async function send(type) {
   return s;
 }
 
+function addHearts(n, delay = 0) {
+  const now = performance.now() + delay;
+  for (let i = 0; i < n; i++) hearts.push({ at: now + i * 150, x: 35 + Math.random() * 30 });
+}
+
+// ---- дневник за неделю ----
+
+function showDiary(s) {
+  const d = diarySummary(s, Date.now());
+  $('dEaten').textContent = d.eaten;
+  $('dFlies').textContent = d.flies;
+  $('dFocus').textContent = d.focus;
+  $('dPetted').textContent = d.petted;
+  $('dSleep').textContent = d.typicalSleep ?? '—';
+  $('dBest').textContent = d.best?.eaten ? t('diary_best_value', [dayName(d.best.date), String(d.best.eaten)]) : '—';
+  const quiet = !d.eaten && !d.flies && !d.focus && !d.petted;
+  $('diaryNote').textContent = quiet ? t('diary_empty') : '';
+}
+
+// 'YYYY-MM-DD' (локальная дата) → «1 дек.»
+function dayName(ymd) {
+  const [y, m, dd] = String(ymd).split('-').map(Number);
+  if (!y || !m || !dd) return String(ymd);
+  return new Date(y, m - 1, dd).toLocaleDateString(chrome.i18n.getUILanguage?.() || undefined, { day: 'numeric', month: 'short' });
+}
+
+function toggleDiary() {
+  const open = $('diary').hidden;
+  $('diary').hidden = !open;
+  $('home').hidden = open;
+  const btn = $('diaryBtn');
+  btn.setAttribute('aria-pressed', String(open));
+  btn.title = t(open ? 'popup_diary_back' : 'popup_diary');
+  btn.setAttribute('aria-label', btn.title);
+  if (open && state) showDiary(state);
+}
+
+// ---- лягушка в гости на текущую страницу ----
+
+async function visit() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) throw new Error('no tab');
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['visit.js'] });
+    window.close();
+  } catch {
+    // chrome://, магазин расширений и прочие служебные страницы — туда нельзя
+    flash = { key: 'popup_visit_denied', until: performance.now() + 3000 };
+    if (state) show(state);
+    setTimeout(() => state && show(state), 3100);
+  }
+}
+
 // фон мог поменять состояние сам (вкладки, муха, конец фокуса)
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.state?.newValue) show(changes.state.newValue);
@@ -81,15 +160,26 @@ chrome.storage.onChanged.addListener((changes, area) => {
 async function pet() {
   if (!state || state.asleep || inFocus(state)) return;
   const s = await send('pet');
-  const now = performance.now();
-  reaction = { kind: s.reaction, at: now };
-  const n = s.reaction === 'happy' ? 3 : s.reaction === 'meh' ? 1 : 0;
-  for (let i = 0; i < n; i++) hearts.push({ at: now + i * 150, x: 35 + Math.random() * 30 });
+  reaction = { kind: s.reaction, at: performance.now() };
+  addHearts(s.reaction === 'happy' ? 3 : s.reaction === 'meh' ? 1 : 0);
+  if (s.reaction !== 'annoyed') sound('pet');
   show(s);
   setTimeout(() => state && show(state), 3100); // вернуть обычную фразу
 }
 
-$('feed').onclick = () => { eatingUntil = performance.now() + 700; send('feed'); };
+$('feed').onclick = () => { eatingUntil = performance.now() + 700; sound('eat'); send('feed'); };
+// съесть зомби: background закрывает вкладки, мы — жуём и радуемся
+$('eatZombies').onclick = async () => {
+  $('eatZombies').disabled = true;
+  const s = await send('eatZombies');
+  if (!s || s.error) return;
+  eatingUntil = performance.now() + 1400;
+  reaction = { kind: 'happy', at: performance.now() + 1400 }; // дожевала — улыбается
+  sound('eat');
+  addHearts(3, 1200);
+};
+$('diaryBtn').onclick = toggleDiary;
+$('visit').onclick = visit;
 $('pet').onclick = pet;
 $('toggleSleep').onclick = () => send('toggleSleep');
 $('startFocus').onclick = () => send('startFocus');
@@ -124,6 +214,7 @@ function frame(now) {
 function applyReaction(face, now) {
   if (!reaction) return;
   const age = now - reaction.at;
+  if (age < 0) return;
   if (reaction.kind === 'annoyed' && age < 1200) {
     face.brow = -0.9;
     face.mouth = -1;
@@ -207,7 +298,80 @@ function drawWeather(now, dt) {
   if (sky.sun > 0.01) layer(sky.sun, () => drawSun(now));
   if (sky.moon > 0.01) layer(sky.moon, () => drawMoon(now));
   if (sky.cloud > 0.01) layer(sky.cloud * 0.85, () => cloud(15, 13, 0.8, '#fbfaf2'));
-  if (sky.rain > 0.01) layer(sky.rain, () => { drawRain(now); cloud(16, 12, 1, '#9aa0a6'); });
+  const winter = season.season === 'winter';
+  // зимой из тучи сыплет снег, а не дождь
+  if (sky.rain > 0.01) layer(sky.rain, () => { winter ? drawCloudSnow(now) : drawRain(now); cloud(16, 12, 1, '#9aa0a6'); });
+  if (winter) drawSnow(now);
+  if (season.holiday === 'newyear') drawGarland(now);
+  wctx.restore();
+}
+
+// снежинка — точка с мягким краем
+function flake(x, y, r) {
+  wctx.beginPath();
+  wctx.arc(x, y, r, 0, Math.PI * 2);
+  wctx.fill();
+  wctx.stroke();
+}
+
+// редкий снег поверх всей сцены (за лягушкой)
+function drawSnow(now) {
+  wctx.save();
+  wctx.fillStyle = '#fff';
+  wctx.strokeStyle = 'rgba(29,38,22,.25)';
+  wctx.lineWidth = 0.4;
+  for (let i = 0; i < 9; i++) {
+    const p = ((now / 9000) + i * 0.113 + (i % 3) * 0.29) % 1;
+    const x = (i * 11.3 + 7 + Math.sin(now / 1300 + i * 2) * 2.5) % 100;
+    wctx.globalAlpha = Math.min(1, (1 - p) * 3) * 0.9;
+    flake(x, p * 104 - 2, 0.9 + (i % 3) * 0.35);
+  }
+  wctx.restore();
+}
+
+// снег из тучи — вместо капель
+function drawCloudSnow(now) {
+  wctx.fillStyle = '#fff';
+  wctx.strokeStyle = 'rgba(90,110,130,.6)';
+  wctx.lineWidth = 0.5;
+  for (let i = 0; i < 7; i++) {
+    const p = ((now / 1800) + i * 0.37) % 1;
+    const x = 7 + i * 2.6 + Math.sin(now / 400 + i) * 0.8;
+    wctx.save();
+    wctx.globalAlpha *= 1 - p * p;
+    flake(x, 17 + p * 18, 1);
+    wctx.restore();
+  }
+}
+
+// гирлянда по верхнему краю: провисший провод и мигающие огоньки
+const BULBS = ['#e0607a', '#f4c84a', '#7cc27a', '#6aa8e0', '#e0607a', '#f4c84a'];
+function drawGarland(now) {
+  // между солнцем/тучей слева и кнопками справа: две провисающие дуги
+  const X0 = 30, X1 = 76;
+  const sag = (x) => 1.5 + Math.sin(((x - X0) / (X1 - X0)) * Math.PI * 2) ** 2 * 3;
+  wctx.save();
+  wctx.strokeStyle = WEATHER_INK;
+  wctx.lineWidth = 0.6;
+  wctx.beginPath();
+  for (let x = X0; x <= X1; x += 1) wctx.lineTo(x, sag(x));
+  wctx.stroke();
+  BULBS.forEach((c, i) => {
+    const x = X0 + 4 + i * 7.6;
+    const on = Math.sin(now / 500 + i * 1.9) > -0.2;
+    wctx.globalAlpha = on ? 1 : 0.3;
+    wctx.fillStyle = c;
+    wctx.beginPath();
+    wctx.ellipse(x, sag(x) + 2, 1.3, 1.9, 0, 0, Math.PI * 2);
+    wctx.fill();
+    wctx.stroke();
+    if (on) { // ореол
+      wctx.globalAlpha = 0.25;
+      wctx.beginPath();
+      wctx.arc(x, sag(x) + 2, 3.2, 0, Math.PI * 2);
+      wctx.fill();
+    }
+  });
   wctx.restore();
 }
 

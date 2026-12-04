@@ -20,6 +20,11 @@
     color-scheme: dark;
   }
 }
+/* зима: вода темнее и холоднее */
+body.winter { --water-top: #c4d5df; --water-bottom: #6e8ea0; --bar: #4f7a78; }
+@media (prefers-color-scheme: dark) {
+  body.winter { --water-top: #060c14; --water-bottom: #0e1c28; --bar: #7fa6a8; }
+}
 
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body {
@@ -35,6 +40,8 @@ canvas { position: fixed; display: block; }
 #pond, #fx { inset: 0; width: 100vw; height: 100vh; }
 #fx { pointer-events: none; z-index: 3; }
 #frog { z-index: 2; cursor: pointer; }
+/* головастик за кувшинкой — уходит под неё */
+#frog.under { z-index: -1; }
 
 #focus {
   position: fixed;
@@ -58,6 +65,8 @@ canvas { position: fixed; display: block; }
   color: var(--muted);
   z-index: 4;
 }
+/* под новогодней гирляндой часы чуть ниже */
+body.newyear #clock { top: 62px; }
 
 #hud {
   position: fixed;

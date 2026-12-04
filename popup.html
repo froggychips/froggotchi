@@ -6,31 +6,60 @@
 </head>
 <body>
   <main>
-    <button id="options" class="gear" data-i18n-title="popup_options" aria-label="Options">&#9881;</button>
-    <div class="stage">
-      <canvas id="weather" width="200" height="200" aria-hidden="true"></canvas>
-      <canvas id="frog" width="200" height="200"></canvas>
-    </div>
-    <p id="status"></p>
-    <ul class="bars">
-      <li><span data-i18n="satiety"></span><meter id="satiety" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
-      <li><span data-i18n="mood"></span><meter id="mood" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
-      <li><span data-i18n="energy"></span><meter id="energy" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
-    </ul>
-    <p id="cosmetic"></p>
-    <div class="buttons">
-      <button id="feed" data-i18n="feed"></button>
-      <button id="pet" data-i18n="pet"></button>
-      <button id="toggleSleep"></button>
-    </div>
-    <div class="focus">
-      <button id="startFocus" data-i18n="popup_focus_start"></button>
-      <div id="focusRun" hidden>
-        <span id="focusTimer">25:00</span>
-        <button id="stopFocus" data-i18n="popup_focus_stop"></button>
+    <button id="diaryBtn" class="corner diary-btn" data-i18n-title="popup_diary" aria-label="Diary" aria-pressed="false">
+      <!-- книжка; в дневнике — стрелка назад -->
+      <svg class="ico-book" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 4.2C6.6 3 4.6 2.7 2.2 3v9.4c2.4-.3 4.4 0 5.8 1.2 1.4-1.2 3.4-1.5 5.8-1.2V3C11.4 2.7 9.4 3 8 4.2zM8 4.2v9.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <svg class="ico-back" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="options" class="corner gear" data-i18n-title="popup_options" aria-label="Options">&#9881;</button>
+
+    <div id="home">
+      <div class="stage">
+        <canvas id="weather" width="200" height="200" aria-hidden="true"></canvas>
+        <canvas id="frog" width="200" height="200"></canvas>
       </div>
+      <p id="status"></p>
+      <div id="zombies" class="zombies" hidden>
+        <span id="zombiesText" data-i18n-title="popup_zombies_hint"></span>
+        <button id="eatZombies" data-i18n="popup_zombies_eat"></button>
+      </div>
+      <ul class="bars">
+        <li><span data-i18n="satiety"></span><meter id="satiety" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
+        <li><span data-i18n="mood"></span><meter id="mood" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
+        <li><span data-i18n="energy"></span><meter id="energy" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
+      </ul>
+      <p id="cosmetic"></p>
+      <div class="buttons">
+        <button id="feed" data-i18n="feed"></button>
+        <button id="pet" data-i18n="pet"></button>
+        <button id="toggleSleep"></button>
+      </div>
+      <div class="focus">
+        <button id="startFocus" data-i18n="popup_focus_start"></button>
+        <div id="focusRun" hidden>
+          <span id="focusTimer">25:00</span>
+          <button id="stopFocus" data-i18n="popup_focus_stop"></button>
+        </div>
+      </div>
+      <footer>
+        <span id="stats"></span>
+        <button id="visit" class="link" data-i18n="popup_visit" data-i18n-title="popup_visit_hint"></button>
+      </footer>
     </div>
-    <footer id="stats"></footer>
+
+    <section id="diary" hidden>
+      <h2 data-i18n="diary_title"></h2>
+      <p class="sub" data-i18n="diary_subtitle"></p>
+      <dl>
+        <dt data-i18n="diary_eaten"></dt><dd id="dEaten"></dd>
+        <dt data-i18n="diary_flies"></dt><dd id="dFlies"></dd>
+        <dt data-i18n="diary_focus"></dt><dd id="dFocus"></dd>
+        <dt data-i18n="diary_petted"></dt><dd id="dPetted"></dd>
+        <dt data-i18n="diary_sleep"></dt><dd id="dSleep"></dd>
+        <dt data-i18n="diary_best"></dt><dd id="dBest"></dd>
+      </dl>
+      <p id="diaryNote" class="sub"></p>
+    </section>
   </main>
   <script type="module" src="popup.js"></script>
 </body>
