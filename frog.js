@@ -18,6 +18,8 @@
 //   scarf     bool   вязаный шарф (зима; головастику не рисуется)
 //   partyHat  bool   праздничный колпак (Новый год; вместо шляпы/короны)
 //   palette   'green' | 'rose' | 'sky' | 'sand' — окрас кожи/век/горла (контур общий)
+//   holidayHat null | 'witch' — праздничная шляпа (Хэллоуин; вместо шляпы/короны)
+//   flower    bool   ромашка за «ухом» (весна)
 
 const INK = '#1d2616';
 const EYE = '#e6e3a3';
@@ -62,6 +64,12 @@ const SCARF_WHITE = '#f1ece0';
 const PARTY_A = '#3d8ea3';
 const PARTY_B = '#efc94c';
 const POMPOM = '#f6f2e6';
+// ведьминская шляпа
+const WITCH = '#3a2c4a';
+const WITCH_BAND = '#e08a2e';
+// цветы
+const PETAL = '#f7f3ea';
+const DAISY_EYE = '#efbd3a';
 
 const HOUR = 3600 * 1000;
 const TADPOLE_UNTIL = 24 * HOUR;
@@ -73,6 +81,7 @@ export const COSMETICS = [{ at: 50, key: 'hat' }, { at: 200, key: 'crown' }, { a
 export const DEFAULT_FACE = {
   lid: 0.45, brow: 0.5, mouth: 0.35, mouthOpen: 0, look: 0, breath: 0, joy: 0, shiftX: 0, tongue: 0, yawn: 0,
   hat: null, glasses: false, stage: 'adult', scarf: false, partyHat: false, palette: 'green',
+  holidayHat: null, flower: false,
 };
 
 // Стадия роста по возрасту: сутки головастиком, до 60 ч лягушонком, дальше взрослая.
@@ -85,14 +94,40 @@ export function stageFor(state, now = Date.now()) {
   return 'adult';
 }
 
-// Сезон по локальной дате; Новый год — с 20 декабря по 10 января включительно.
-export function seasonFor(now = Date.now()) {
+// Сезон и праздник по локальной дате (state необязателен — нужен только для дня рождения).
+// holiday: 'birthday' | 'newyear' (20 дек – 10 янв) | 'halloween' (25 окт – 1 ноя)
+//          | 'spring' (весь март–май) | null; при совпадении — в этом порядке приоритета.
+// В день рождения дополнительно: candles (1..) и birthdayUnit 'month' | 'year'.
+export function seasonFor(now = Date.now(), state = null) {
   const d = new Date(now);
   const m = d.getMonth(); // 0 — январь
   const day = d.getDate();
   const season = m === 11 || m <= 1 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
-  const holiday = (m === 11 && day >= 20) || (m === 0 && day <= 10) ? 'newyear' : null;
-  return { season, holiday };
+  const bday = birthdayOn(d, state?.born);
+  let holiday = null;
+  if (bday) holiday = 'birthday';
+  else if ((m === 11 && day >= 20) || (m === 0 && day <= 10)) holiday = 'newyear';
+  else if ((m === 9 && day >= 25) || (m === 10 && day === 1)) holiday = 'halloween';
+  else if (season === 'spring') holiday = 'spring';
+  const out = { season, holiday };
+  if (bday) { out.candles = bday.n; out.birthdayUnit = bday.unit; }
+  return out;
+}
+
+// День рождения: в первый год — каждый месяц в тот же день (1..11 мес.), потом — раз в год.
+// Если в месяце нет такого дня (родился 31-го, 29 февраля и т.п.) — празднуем в последний день
+// месяца: 31 янв → 28/29 фев, 30 апр…; 29 фев → 28 фев в невисокосный год. День самого
+// рождения не праздник. Возвращает { n, unit } или null.
+function birthdayOn(d, born) {
+  if (!Number.isFinite(born)) return null;
+  const b = new Date(born);
+  const months = (d.getFullYear() - b.getFullYear()) * 12 + (d.getMonth() - b.getMonth());
+  if (months < 1) return null;
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  if (d.getDate() !== Math.min(b.getDate(), last)) return null;
+  if (months < 12) return { n: months, unit: 'month' };
+  if (months % 12) return null;
+  return { n: months / 12, unit: 'year' };
 }
 
 // Геометрия «лягушачьих» стадий; k — масштаб относительно взрослой (опора — низ картинки).
@@ -150,7 +185,7 @@ function drawGrown(ctx, f, tiny, G, P) {
   // хвостик-обрубок лягушонка торчит справа снизу
   const stub = () => { ctx.beginPath(); ctx.ellipse(86, 91, 8, 5.5, -0.45, 0, Math.PI * 2); };
   const body = [head, bumpL, bumpR];
-  if (f.hat || f.partyHat) body.push(bridge);
+  if (f.hat || f.partyHat || f.holidayHat) body.push(bridge);
   if (G.stub) body.unshift(stub);
 
   // общий контур: сначала толстая обводка всех частей, потом заливка поверх
@@ -202,8 +237,10 @@ function drawGrown(ctx, f, tiny, G, P) {
   drawMouth(ctx, f, tiny, lw, mx, my, ms);
 
   if (f.scarf) drawScarf(ctx, tiny, lw);
+  if (f.flower) drawEarFlower(ctx, tiny, lw, 83, 29, 1);
   if (f.glasses) drawGlasses(ctx, tiny, lw, G.eyeR + 2.5);
   if (f.partyHat) drawPartyHat(ctx, tiny, lw, 50, 27.5, 1);
+  else if (f.holidayHat === 'witch') drawWitchHat(ctx, tiny, lw, 50, 27, 1);
   else if (f.hat === 'hat') drawHat(ctx, tiny, lw);
   else if (f.hat === 'crown') drawCrown(ctx, tiny, lw);
 
@@ -295,7 +332,9 @@ function drawTadpole(ctx, f, tiny, P) {
   drawEyes(ctx, f, tiny, lw, { eyes: [[28, -1], [54, 1]], cy: 52, r: 9.5, pupil: 5, lidColor: P.tadLid, browK: 0.55 });
   drawMouth(ctx, f, tiny, lw, 41, 78, tiny ? 0.65 : 0.5);
 
+  if (f.flower && !tiny) drawEarFlower(ctx, tiny, lw, 63, 43, 0.65);
   if (f.partyHat) drawPartyHat(ctx, tiny, lw, 41, 42, tiny ? 0.75 : 0.6);
+  else if (f.holidayHat === 'witch') drawWitchHat(ctx, tiny, lw, 41, 42, tiny ? 0.75 : 0.6);
 
   const tongue = clamp01(f.tongue);
   if (tongue > 0.02) drawTongue(ctx, tongue, tiny, [43.5, 78], 0.75);
@@ -743,6 +782,444 @@ function drawScarf(ctx, tiny, lw) {
   ctx.restore();
 }
 
+// Ведьминская шляпа: широкие поля, конус с заломленной верхушкой, оранжевая лента с пряжкой.
+// (cx, base) — середина полей, s — масштаб.
+function drawWitchHat(ctx, tiny, lw, cx, base, s) {
+  ctx.save();
+  ctx.translate(cx, base);
+  ctx.scale(s, s);
+  ctx.rotate(-0.1);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw(4, 2.4) / s;
+  ctx.fillStyle = WITCH;
+  // поля
+  ctx.beginPath(); ctx.ellipse(0, 0, tiny ? 22 : 20, tiny ? 5 : 4.2, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  // конус: верхушка заломлена вправо
+  const H = tiny ? 25 : 23;
+  const cone = () => {
+    ctx.beginPath();
+    ctx.moveTo(-10, 0.5);
+    ctx.quadraticCurveTo(-6.5, -H * 0.55, -0.5, -H * 0.88);
+    ctx.quadraticCurveTo(5, -H * 1.12, 13, -H * 0.98);
+    ctx.quadraticCurveTo(6.5, -H * 0.88, 5, -H * 0.62);
+    ctx.quadraticCurveTo(7.5, -H * 0.3, 10, 0.5);
+    ctx.quadraticCurveTo(0, 3, -10, 0.5);
+    ctx.closePath();
+  };
+  cone(); ctx.fill();
+  ctx.save();
+  cone(); ctx.clip();
+  ctx.fillStyle = WITCH_BAND;
+  ctx.fillRect(-14, tiny ? -8 : -6.5, 28, tiny ? 6 : 4.5);
+  if (!tiny) {
+    // объём: светлый левый бок
+    ctx.fillStyle = 'rgba(255,255,255,.1)';
+    ctx.beginPath(); ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-6.5, -H * 0.55, -0.5, -H * 0.88);
+    ctx.lineTo(-4, -H * 0.4); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  cone(); ctx.stroke();
+  if (!tiny) {
+    // пряжка
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 1.3 / s;
+    ctx.strokeRect(-2.6, -6.6, 5.2, 4.6);
+    // звёздочка-заплатка
+    ctx.fillStyle = GOLD;
+    star(ctx, 5.5, -H * 0.62, 1.9, 0.8);
+  }
+  ctx.restore();
+}
+
+function star(ctx, x, y, R, r, n = 5) {
+  ctx.beginPath();
+  for (let i = 0; i < n * 2; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / n;
+    const rr = i % 2 ? r : R;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Головка ромашки: n лепестков вокруг жёлтой серединки радиуса r*0.36.
+function daisyHead(ctx, x, y, r, n, line, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = line;
+  ctx.fillStyle = PETAL;
+  const petal = (i) => {
+    const a = (i / n) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.5, r * (n > 8 ? 0.2 : 0.27), a, 0, Math.PI * 2);
+  };
+  for (let i = 0; i < n; i++) { petal(i); ctx.stroke(); }
+  for (let i = 0; i < n; i++) { petal(i); ctx.fill(); }
+  ctx.fillStyle = DAISY_EYE;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (r > 6) {
+    ctx.fillStyle = 'rgba(160,100,20,.45)';
+    for (const [dx, dy] of [[-0.1, 0.1], [0.12, 0.02], [0, -0.13]]) {
+      ctx.beginPath(); ctx.arc(dx * r, dy * r, r * 0.05, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// Ромашка за «ухом» — у правого бугорка глаза, со стебельком к голове.
+function drawEarFlower(ctx, tiny, lw, cx, cy, s) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  if (!tiny) {
+    ctx.strokeStyle = '#4f6a2c';
+    ctx.lineWidth = lw(2, 1.8) / s;
+    ctx.beginPath(); ctx.moveTo(-1, 2); ctx.quadraticCurveTo(-4, 8, -9, 10); ctx.stroke();
+  }
+  if (tiny) daisyHead(ctx, 0, 0, 11, 5, lw(3, 3) / s, 0.3);
+  else daisyHead(ctx, 0, 0, 10, 9, lw(2, 1.6) / s, 0.2);
+  ctx.restore();
+}
+
+// --- Праздничные предметы для сцены ---
+// Рисуют в квадрате 0..size от текущего начала координат (как drawEggs, сетка 100×100,
+// опора — низ квадрата), но, в отличие от drawEggs, НЕ очищают canvas: их кладут в сцену.
+
+// мерцание огонька: -1..1, phase разводит соседние огни
+function flicker(t, phase = 0) {
+  return 0.5 * Math.sin(t / 83 + phase) + 0.3 * Math.sin(t / 37 + phase * 2.3) + 0.2 * Math.sin(t / 151 + phase * 0.7);
+}
+
+// Тыква-фонарь: рёбра, черенок с завитком, вырезанное лицо светится и мерцает по t (мс).
+export function drawPumpkin(ctx, size, t = 0) {
+  const tiny = size < 40;
+  const lw = tiny ? 5 : 2.6;
+  const glow = 0.78 + 0.22 * flicker(t);
+  ctx.save();
+  ctx.scale(size / 100, size / 100);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // тёплый ореол
+  if (!tiny) {
+    const halo = ctx.createRadialGradient(50, 66, 8, 50, 66, 50);
+    halo.addColorStop(0, `rgba(255,170,60,${0.22 * glow})`);
+    halo.addColorStop(1, 'rgba(255,170,60,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 16, 100, 84);
+  }
+  // черенок
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw;
+  ctx.fillStyle = '#6b6a2e';
+  ctx.beginPath();
+  ctx.moveTo(46, 42); ctx.quadraticCurveTo(45, 32, 49, 27); ctx.lineTo(55, 29);
+  ctx.quadraticCurveTo(52, 34, 54, 42); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  if (!tiny) {
+    ctx.strokeStyle = '#5d7a35';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(54, 33); ctx.bezierCurveTo(62, 28, 66, 36, 61, 38); ctx.stroke();
+  }
+  // тело: дольки — внешние, потом средняя поверх
+  const lobes = [[30, 66, 22, 26], [70, 66, 22, 26], [41, 67, 18, 27.5], [59, 67, 18, 27.5], [50, 67, 14, 28]];
+  const body = ctx.createLinearGradient(0, 40, 0, 95);
+  body.addColorStop(0, '#f09a3e');
+  body.addColorStop(1, '#c8611c');
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw;
+  for (const [x, y, rx, ry] of lobes) {
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = tiny ? '#e07f2e' : body;
+    ctx.fill(); ctx.stroke();
+  }
+  if (!tiny) {
+    ctx.fillStyle = 'rgba(255,240,200,.18)';
+    ctx.beginPath(); ctx.ellipse(33, 55, 4, 9, 0.3, 0, Math.PI * 2); ctx.fill();
+  }
+  // лицо: треугольные глаза, нос, зубастая улыбка
+  const lit = `rgb(255,${Math.round(190 + 50 * glow)},${Math.round(70 + 60 * glow)})`;
+  const face = () => {
+    ctx.beginPath();
+    ctx.moveTo(32, 64); ctx.lineTo(39, 52); ctx.lineTo(45, 64); ctx.closePath();
+    ctx.moveTo(55, 64); ctx.lineTo(61, 52); ctx.lineTo(68, 64); ctx.closePath();
+    if (!tiny) { ctx.moveTo(47.5, 70); ctx.lineTo(50, 66); ctx.lineTo(52.5, 70); ctx.closePath(); }
+    // улыбка: верхний край — пологая дуга, нижний — глубже, с двумя зубами снизу и одним сверху
+    ctx.moveTo(27, 72);
+    if (tiny) {
+      ctx.quadraticCurveTo(50, 80, 73, 72);
+      ctx.quadraticCurveTo(50, 96, 27, 72);
+    } else {
+      ctx.quadraticCurveTo(38, 77, 46.5, 77.6);
+      ctx.lineTo(50, 82); ctx.lineTo(53.5, 77.6); // зуб сверху
+      ctx.quadraticCurveTo(62, 77, 73, 72);
+      ctx.quadraticCurveTo(70, 82, 63, 86);
+      ctx.lineTo(61, 81); ctx.lineTo(57, 87.6); // зуб снизу
+      ctx.quadraticCurveTo(50, 89.5, 43, 87.6);
+      ctx.lineTo(39, 81); ctx.lineTo(37, 86); // зуб снизу
+      ctx.quadraticCurveTo(30, 82, 27, 72);
+    }
+    ctx.closePath();
+  };
+  ctx.fillStyle = '#3b1d0c';
+  face(); ctx.fill();
+  ctx.save();
+  face(); ctx.clip();
+  const inner = ctx.createRadialGradient(50, 70, 2, 50, 70, 28);
+  inner.addColorStop(0, lit);
+  inner.addColorStop(1, `rgba(240,140,40,${0.6 + 0.4 * glow})`);
+  ctx.fillStyle = tiny ? lit : inner;
+  ctx.fillRect(20, 46, 60, 50);
+  ctx.restore();
+  ctx.lineWidth = tiny ? 3 : 1.8;
+  face(); ctx.stroke();
+  ctx.restore();
+}
+
+// Тортик со свечками (1..12): глазурь с подтёками, клубника, огоньки дрожат по t (мс).
+const CANDLE_COLORS = [['#7fb4d8', '#f5f1e6'], ['#e48aa0', '#f5f1e6'], ['#efc94c', '#f5f1e6'], ['#93c47d', '#f5f1e6']];
+
+function candleSpots(n) {
+  // до 5 — один ряд дугой; 6..12 — два ряда «в шахматку»: задний (выше, на 1 больше при нечётном)
+  // и передний, чьи огоньки встают между задними свечами. Порядок — сзади вперёд.
+  const cx = 50, cy = 56;
+  const row = (k, span, y, bow, shift = 0) => Array.from({ length: k }, (_, i) => {
+    const u = k === 1 ? 0 : i / (k - 1) - 0.5;
+    return [cx + u * span + shift, y - bow * u * u];
+  });
+  if (n <= 5) return row(n, [0, 0, 22, 30, 40, 46][n], cy + 2.4, 10);
+  const back = Math.ceil(n / 2), front = n - back;
+  const gap = Math.min(10, 56 / back);
+  const spanB = gap * (back - 1);
+  const spanF = gap * (front - 1);
+  // при чётном n задний ряд сдвинут на полшага, при нечётном передний короче и сам попадает в щели
+  const shift = back === front ? gap / 4 : 0;
+  return [...row(back, spanB, cy - 3.5, 4, -shift), ...row(front, spanF, cy + 4.5, 8, shift)];
+}
+
+export function drawCake(ctx, size, t = 0, candles = 1) {
+  const n = Math.max(1, Math.min(12, Math.round(Number(candles) || 1)));
+  const tiny = size < 40;
+  const lw = tiny ? 5 : 2.4;
+  ctx.save();
+  ctx.scale(size / 100, size / 100);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw;
+
+  // тарелка
+  ctx.fillStyle = '#e9e4d8';
+  ctx.beginPath(); ctx.ellipse(50, 89, 42, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // бисквит
+  const L = 18, R = 82, top = 56, bot = 86, ry = 9;
+  const sides = () => {
+    ctx.beginPath();
+    ctx.moveTo(L, top); ctx.lineTo(L, bot);
+    ctx.ellipse(50, bot, 32, ry, 0, Math.PI, 0, true);
+    ctx.lineTo(R, top);
+    ctx.closePath();
+  };
+  ctx.fillStyle = '#f3d9a8';
+  sides(); ctx.fill();
+  ctx.save();
+  sides(); ctx.clip();
+  if (!tiny) {
+    // прослойка крема и тень справа
+    ctx.fillStyle = '#f7efe2';
+    ctx.beginPath(); ctx.ellipse(50, 73, 33, ry, 0, 0, Math.PI); ctx.lineTo(L - 2, 70); ctx.ellipse(50, 70, 33, ry, 0, Math.PI, 0, true); ctx.fill();
+    ctx.fillStyle = 'rgba(120,70,20,.12)';
+    ctx.fillRect(68, 50, 20, 50);
+  }
+  // глазурь с подтёками
+  ctx.fillStyle = '#ef9fb4';
+  ctx.beginPath();
+  ctx.moveTo(L - 1, top);
+  const drips = tiny ? [[24, 8], [40, 10], [58, 7], [74, 9]] : [[22, 6], [29, 11], [37, 7], [46, 13], [55, 8], [63, 12], [71, 7], [78, 10]];
+  for (const [x, h] of drips) {
+    const y0 = top + ry * Math.sqrt(Math.max(0, 1 - ((x - 50) / 32) ** 2));
+    ctx.lineTo(x - 2.5, y0);
+    ctx.quadraticCurveTo(x - 2.5, y0 + h, x, y0 + h);
+    ctx.quadraticCurveTo(x + 2.5, y0 + h, x + 2.5, y0);
+  }
+  ctx.lineTo(R + 1, top);
+  ctx.lineTo(R + 1, 30); ctx.lineTo(L - 1, 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  sides(); ctx.stroke();
+  // верх
+  ctx.fillStyle = '#f4b3c3';
+  ctx.beginPath(); ctx.ellipse(50, top, 32, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // подтёки — контур поверх
+  if (!tiny) {
+    ctx.lineWidth = 1.5;
+    for (const [x, h] of drips) {
+      const y0 = top + ry * Math.sqrt(Math.max(0, 1 - ((x - 50) / 32) ** 2));
+      ctx.beginPath();
+      ctx.moveTo(x - 2.5, y0); ctx.quadraticCurveTo(x - 2.5, y0 + h, x, y0 + h); ctx.quadraticCurveTo(x + 2.5, y0 + h, x + 2.5, y0);
+      ctx.stroke();
+    }
+    // посыпка
+    const sprinkle = ['#7fb4d8', '#efc94c', '#93c47d', '#fff'];
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.39, r = 0.35 + ((i * 37) % 10) / 16;
+      const x = 50 + Math.cos(a) * 28 * r, y = top + Math.sin(a) * 7 * r;
+      ctx.fillStyle = sprinkle[i % 4];
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillRect(-1.2, -0.45, 2.4, 0.9); ctx.restore();
+    }
+    // клубника спереди
+    for (const x of [30, 70]) {
+      ctx.fillStyle = '#d84a55';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(x, 79, 3.6, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // свечки
+  const k = n > 8 ? 0.8 : 1;
+  const cw = (tiny ? 5 : 3.6) * k, ch = (tiny ? 16 : 13) * k;
+  candleSpots(n).forEach(([x, y], i) => {
+    const [c1, c2] = CANDLE_COLORS[i % CANDLE_COLORS.length];
+    const body = () => { ctx.beginPath(); ctx.rect(x - cw / 2, y - ch, cw, ch); };
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = tiny ? 2.5 : 1.4;
+    ctx.fillStyle = c1;
+    body(); ctx.fill();
+    if (!tiny) {
+      ctx.save(); body(); ctx.clip();
+      ctx.fillStyle = c2;
+      for (let yy = y - ch - 4; yy < y + 2; yy += 4) {
+        ctx.beginPath(); ctx.moveTo(x - cw, yy + 2); ctx.lineTo(x + cw, yy); ctx.lineTo(x + cw, yy + 1.4); ctx.lineTo(x - cw, yy + 3.4); ctx.fill();
+      }
+      ctx.restore();
+    }
+    body(); ctx.stroke();
+    // фитиль
+    const wy = y - ch;
+    ctx.beginPath(); ctx.moveTo(x, wy); ctx.lineTo(x, wy - 1.6); ctx.stroke();
+    // пламя: дрожит по высоте и наклону, у каждой свечи своя фаза
+    const f = flicker(t, i * 1.9);
+    const fh = (tiny ? 9 : 7.5) * k * (1 + 0.16 * f);
+    const lean = 1.3 * flicker(t * 0.8, i * 3.1 + 1);
+    const fx = x, fy = wy - 1.6;
+    const fw = (tiny ? 3.4 : 2.5) * k;
+    if (!tiny) {
+      const g = ctx.createRadialGradient(fx, fy - fh * 0.45, 0.5, fx, fy - fh * 0.45, fh * 1.3);
+      g.addColorStop(0, `rgba(255,220,120,${0.38 + 0.1 * f})`);
+      g.addColorStop(1, 'rgba(255,220,120,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(fx, fy - fh * 0.45, fh * 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+    const flame = (w, h) => {
+      ctx.beginPath();
+      ctx.moveTo(fx + lean * (h / fh), fy - h);
+      ctx.bezierCurveTo(fx + w, fy - h * 0.45, fx + w, fy, fx, fy);
+      ctx.bezierCurveTo(fx - w, fy, fx - w, fy - h * 0.45, fx + lean * (h / fh), fy - h);
+      ctx.closePath();
+    };
+    ctx.fillStyle = '#f7a531';
+    flame(fw, fh); ctx.fill();
+    ctx.fillStyle = '#fff2b0';
+    flame(fw * 0.5, fh * 0.6); ctx.fill();
+  });
+  ctx.restore();
+}
+
+// Цветок на стебле для сцены: 'daisy' — ромашка, 'tulip' — тюльпан, 'lily' — лилия.
+export function drawFlower(ctx, size, kind = 'daisy') {
+  const tiny = size < 40;
+  const lw = tiny ? 5 : 2.4;
+  ctx.save();
+  ctx.scale(size / 100, size / 100);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+
+  const head = kind === 'tulip' ? [50, 34] : kind === 'lily' ? [50, 36] : [50, 32];
+  // стебель: обводка, потом зелёный
+  const stem = () => { ctx.beginPath(); ctx.moveTo(50, 98); ctx.quadraticCurveTo(44, 70, head[0], head[1] + 6); };
+  ctx.lineWidth = lw + (tiny ? 4 : 3);
+  stem(); ctx.stroke();
+  ctx.strokeStyle = '#5f8a3a';
+  ctx.lineWidth = tiny ? 4 : 3;
+  stem(); ctx.stroke();
+  // листья
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = tiny ? 3.5 : 1.8;
+  ctx.fillStyle = '#6f9a45';
+  const leaf = (x, y, len, ang, wd) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(len * 0.5, -wd, len, 0);
+    ctx.quadraticCurveTo(len * 0.5, wd, 0, 0);
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  };
+  if (kind === 'tulip' || kind === 'lily') {
+    leaf(48, 94, 34, -1.95, 6);
+    leaf(48, 90, 30, -1.05, 5.5);
+  } else {
+    leaf(46, 82, 18, -2.6, 5);
+    leaf(47, 70, 16, -0.5, 4.5);
+  }
+
+  const [hx, hy] = head;
+  if (kind === 'tulip') {
+    const petal = (pts, fill) => {
+      ctx.fillStyle = fill;
+      ctx.beginPath(); ctx.moveTo(...pts[0]);
+      for (let i = 1; i < pts.length; i += 2) ctx.quadraticCurveTo(...pts[i], ...pts[i + 1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    };
+    ctx.lineWidth = lw;
+    // боковые лепестки, потом передний
+    petal([[hx - 4, hy + 12], [hx - 17, hy + 6], [hx - 12, hy - 16], [hx - 4, hy - 6], [hx + 2, hy - 13], [hx + 4, hy + 2], [hx - 4, hy + 12]], '#c94556');
+    petal([[hx + 4, hy + 12], [hx + 17, hy + 6], [hx + 12, hy - 16], [hx + 4, hy - 6], [hx - 2, hy - 13], [hx - 4, hy + 2], [hx + 4, hy + 12]], '#c94556');
+    petal([[hx, hy + 13], [hx - 12, hy + 6], [hx - 7, hy - 12], [hx, hy - 4], [hx + 7, hy - 12], [hx + 12, hy + 6], [hx, hy + 13]], '#e05c6c');
+    if (!tiny) {
+      ctx.fillStyle = 'rgba(255,255,255,.25)';
+      ctx.beginPath(); ctx.ellipse(hx - 4, hy + 1, 1.8, 6, 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (kind === 'lily') {
+    ctx.lineWidth = tiny ? 3.5 : 1.8;
+    // шесть заострённых лепестков: задние три, потом передние
+    const pet = (a, len, wd, fill) => {
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
+      ctx.fillStyle = fill;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(len * 0.45, -wd, len, 0);
+      ctx.quadraticCurveTo(len * 0.45, wd, 0, 0);
+      ctx.fill(); ctx.stroke();
+      if (!tiny) {
+        ctx.strokeStyle = 'rgba(200,110,130,.55)';
+        ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(len * 0.55, 0); ctx.stroke();
+        ctx.strokeStyle = INK;
+      }
+      ctx.restore();
+    };
+    for (let i = 0; i < 3; i++) pet(-Math.PI / 2 + Math.PI / 3 + (i * 2 * Math.PI) / 3, 20, 6, '#f1e6ea');
+    for (let i = 0; i < 3; i++) pet(-Math.PI / 2 + (i * 2 * Math.PI) / 3, 23, 7, '#fbf6f2');
+    // розовое сердце и тычинки
+    ctx.fillStyle = 'rgba(226,128,150,.6)';
+    ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
+    if (!tiny) {
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = '#7a8a3a';
+      for (const a of [-2.2, -1.6, -1, -0.4]) {
+        const ex = hx + Math.cos(a) * 11, ey = hy + Math.sin(a) * 11;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.fillStyle = '#c4642a';
+        ctx.beginPath(); ctx.ellipse(ex, ey, 1.8, 1, a, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else {
+    daisyHead(ctx, hx, hy, tiny ? 22 : 20, tiny ? 7 : 13, tiny ? 3.5 : 1.8, 0.1);
+  }
+  ctx.restore();
+}
+
 // Лицо из состояния питомца.
 export function faceFor(state, now = Date.now()) {
   const face = baseFace(state, now);
@@ -751,11 +1228,14 @@ export function faceFor(state, now = Date.now()) {
   face.hat = has('crown') ? 'crown' : has('hat') ? 'hat' : null;
   face.glasses = has('glasses');
   face.stage = stageFor(state, now);
-  // сезонное: зимой шарф, на Новый год колпак вместо шляпы/короны (очки остаются)
-  const { season, holiday } = seasonFor(now);
+  // сезонное: зимой шарф; на Новый год и день рождения колпак, на Хэллоуин ведьминская
+  // шляпа — вместо шляпы/короны (очки остаются); весной ромашка за «ухом»
+  const { season, holiday } = seasonFor(now, state);
   face.scarf = season === 'winter';
-  face.partyHat = holiday === 'newyear';
-  if (face.partyHat) face.hat = null;
+  face.partyHat = holiday === 'newyear' || holiday === 'birthday';
+  face.holidayHat = holiday === 'halloween' ? 'witch' : null;
+  face.flower = holiday === 'spring';
+  if (face.partyHat || face.holidayHat) face.hat = null;
   return face;
 }
 

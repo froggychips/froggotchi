@@ -1,5 +1,6 @@
 // Настройки: лягушка на новой вкладке (по умолчанию — да), звуки (по умолчанию — нет),
-// резервная копия состояния в файл и обратно, приём лягушонка в подарок.
+// резервная копия состояния в файл и обратно, приём лягушонка в подарок,
+// имя лягушки, тихий фон пруда (ambient.js) и ссылка на альбом.
 import { croak } from './sound.js';
 
 const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
@@ -16,12 +17,16 @@ $('newtab').checked = settings?.newtab !== false;
 $('sound').checked = settings?.sound === true;
 $('listen').disabled = !$('sound').checked;
 
-async function save(patch) {
-  const { settings: cur } = await chrome.storage.sync.get('settings');
-  await chrome.storage.sync.set({ settings: { ...cur, ...patch } });
+function flashSaved() {
   saved.hidden = false;
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => { saved.hidden = true; }, 1500);
+}
+
+async function save(patch) {
+  const { settings: cur } = await chrome.storage.sync.get('settings');
+  await chrome.storage.sync.set({ settings: { ...cur, ...patch } });
+  flashSaved();
 }
 
 $('newtab').onchange = () => save({ newtab: $('newtab').checked });
@@ -30,6 +35,122 @@ $('sound').onchange = async () => {
   await save({ sound: $('sound').checked });
 };
 $('listen').onclick = () => croak('pet');
+
+// --- имя: то же сообщение 'rename', что и в попапе
+const nameInput = $('frogName');
+nameInput.placeholder = t('frog_default_name');
+let savedName = '';
+{
+  const { state } = await chrome.storage.local.get('state');
+  savedName = typeof state?.name === 'string' ? state.name : '';
+  nameInput.value = savedName;
+}
+const nameDirty = () => nameInput.value.trim() !== savedName;
+nameInput.oninput = () => { $('nameSave').disabled = !nameDirty(); };
+async function saveName() {
+  if (!nameDirty()) return;
+  $('nameSave').disabled = true;
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'rename', name: nameInput.value.trim().slice(0, 20) });
+    if (res && !res.error) {
+      savedName = typeof res.name === 'string' ? res.name : nameInput.value.trim();
+      nameInput.value = savedName;
+      flashSaved();
+    }
+  } catch { /* фон не ответил — кнопка снова доступна */ }
+  $('nameSave').disabled = !nameDirty();
+}
+$('nameSave').onclick = saveName;
+nameInput.onkeydown = (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); saveName(); }
+  if (e.key === 'Escape') { nameInput.value = savedName; $('nameSave').disabled = true; }
+};
+// имя поменяли в попапе, пока настройки открыты
+chrome.storage.onChanged.addListener((changes, area) => {
+  const v = changes.state?.newValue;
+  if (area !== 'local' || !v) return;
+  const n = typeof v.name === 'string' ? v.name : '';
+  if (n === savedName) return;
+  const untouched = !nameDirty();
+  savedName = n;
+  if (untouched && document.activeElement !== nameInput) nameInput.value = n;
+  $('nameSave').disabled = !nameDirty();
+});
+
+// --- тихий фон пруда: settings.ambient { kind, volume }
+const AMBIENT_KINDS = ['off', 'auto', 'rain', 'chorus', 'wind'];
+const amb = {
+  kind: AMBIENT_KINDS.includes(settings?.ambient?.kind) ? settings.ambient.kind : 'off',
+  volume: Number.isFinite(settings?.ambient?.volume) ? Math.min(1, Math.max(0, settings.ambient.volume)) : 0.4,
+};
+const vol = $('ambientVolume');
+const ambMsg = $('ambientMsg');
+document.querySelector(`input[name="ambient"][value="${amb.kind}"]`).checked = true;
+vol.value = String(Math.round(amb.volume * 100));
+
+function showAmbient() {
+  const off = amb.kind === 'off';
+  vol.disabled = off;
+  $('ambientListen').disabled = off;
+  $('ambientVolumeOut').textContent = `${vol.value}%`;
+  $('ambientAbout').textContent = t(`options_ambient_${amb.kind}_hint`);
+}
+showAmbient();
+
+// auto — правило из ambient.js (то же, что на новой вкладке): в фокусе дождь, вечером/ночью хор, иначе ветер
+async function resolveKind(kind) {
+  if (kind !== 'auto') return kind;
+  const { state } = await chrome.storage.local.get('state');
+  return ambient.resolveAuto(state, Date.now());
+}
+
+let ambient = null;      // модуль ambient.js, грузим по первому «Послушать»
+let listenTimer = 0;
+const listening = () => !!listenTimer;
+function setListenLabel() {
+  $('ambientListen').textContent = t(listening() ? 'options_ambient_stop' : 'options_ambient_listen');
+}
+function stopListen() {
+  clearTimeout(listenTimer);
+  listenTimer = 0;
+  try { ambient?.stopAmbient(); } catch { /* уже тихо */ }
+  setListenLabel();
+}
+$('ambientListen').onclick = async () => {
+  if (listening()) { stopListen(); return; }
+  ambMsg.hidden = true;
+  try {
+    ambient ??= await import('./ambient.js');
+    const kind = await resolveKind(amb.kind);
+    ambient.startAmbient(kind, amb.volume);
+    listenTimer = setTimeout(stopListen, 5000);
+    setListenLabel();
+  } catch {
+    ambMsg.textContent = t('options_ambient_unavailable');
+    ambMsg.classList.add('err');
+    ambMsg.hidden = false;
+  }
+};
+
+$('ambientKind').onchange = async (e) => {
+  if (e.target.name !== 'ambient') return;
+  amb.kind = e.target.value;
+  showAmbient();
+  if (amb.kind === 'off') stopListen();
+  else if (listening()) { // слушаем — сразу переключить звук
+    try { ambient.stopAmbient(); ambient.startAmbient(await resolveKind(amb.kind), amb.volume); } catch { /* не страшно */ }
+  }
+  await save({ ambient: { ...amb } });
+};
+vol.oninput = () => {
+  amb.volume = Number(vol.value) / 100;
+  $('ambientVolumeOut').textContent = `${vol.value}%`;
+  if (listening()) { try { ambient.setAmbientVolume(amb.volume); } catch { /* не страшно */ } }
+};
+vol.onchange = () => save({ ambient: { ...amb } });
+
+// --- альбом
+$('openAlbum').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('album.html') });
 
 // --- резервная копия
 const msg = $('msg');

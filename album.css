@@ -1,0 +1,30 @@
+:root { --bg: #f3f1e4; --card: #fbfaf2; --ink: #1d2616; --muted: #6b7259; --accent: #6e8b4c; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1f241a; --card: #283021; --ink: #e8ead9; --muted: #a2a88e; --accent: #8fae68; color-scheme: dark; }
+  .portrait { background: radial-gradient(circle at 50% 56%, #d9d8c2 0 58%, transparent 59%); }
+}
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+main { max-width: 760px; margin: 40px auto; padding: 0 24px 40px; }
+header { margin-bottom: 18px; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+.sub { margin: 0; color: var(--muted); font-size: 13px; }
+[hidden] { display: none !important; }
+
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.card {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 12px 10px 12px; border-radius: 14px; background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--muted) 30%, transparent);
+}
+.card .portrait { width: 72px; height: 72px; margin-bottom: 6px; border-radius: 50%; }
+.card .badge { position: absolute; top: 8px; left: 10px; font-size: 10px; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); }
+.card[data-kind="partner"] .badge { color: #c0617a; }
+.card[data-kind="guest"] .badge { color: #4f86b5; }
+.card[data-kind="gifted"] .badge { color: var(--accent); }
+.card h2 { margin: 0; font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .what { margin: 3px 0 0; font-size: 12.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.card .born { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+
+.empty { margin: 60px auto 0; max-width: 360px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.empty canvas { width: 96px; height: 96px; opacity: .85; }
+.empty p { margin: 8px 0 0; color: var(--ink); font-size: 15px; }

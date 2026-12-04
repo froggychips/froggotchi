@@ -8,6 +8,19 @@
 //   newtab.html?family=demo — демо-семья (пара, икра, 2 головастика, 2 лягушонка, гость) поверх
 //     настоящего состояния; хранилище не меняется, «подарок» лягушонка только показывает код
 //   newtab.html?family=arrive — то же, но пара каждый раз заново подплывает
+//   newtab.html?decor=all — весь декор пруда сразу (камни, камыши, кувшинка, улитка, рыбка,
+//     стрекоза, фонарик) с «искорками»; что уже видели (localStorage) — не меняется
+//   newtab.html?holiday=halloween|spring|birthday|newyear — подменяет праздник (и сезон под него:
+//     halloween → осень, spring → весна, newyear → зима, birthday — текущий); конфетти дня рождения
+//     в отладке показывается каждый раз и не запоминается
+//
+// Обживающийся пруд: State.decorFor(state) — разблокированный декор, новое при первом показе
+// подсвечивается искоркой (что видели — localStorage 'froggotchi.decorSeen').
+// Праздники по Frog.seasonFor(now, state): Хеллоуин — тыквы и летучая мышь, весна — цветы по
+// краям и лепестки на воде, день рождения — торт у лягушки и конфетти раз в день.
+// Фон пруда (ambient.js): кнопка-динамик рядом с шестерёнкой, пока в настройках выбран фон;
+// по умолчанию заглушено (chrome.storage.local 'ambientMuted'), клавиша M, играет только видимая вкладка.
+// Имена: наведение на лягушку, пару, лягушат и гостей — подпись с именем (State.nameOf).
 //
 // Семья (state.family, см. state.js): пара сидит рядом на большой кувшинке и иногда переглядывается,
 // икра — у края кувшинки, головастики плавают по пруду и расплываются от курсора, лягушата
@@ -28,12 +41,26 @@ const { statusKey, TAB_LIMIT } = State;
 
 const debug = new URLSearchParams(location.search);
 const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
-function currentSeason() {
+const HOLIDAYS = ['newyear', 'halloween', 'spring', 'birthday'];
+const debugHoliday = HOLIDAYS.includes(debug.get('holiday')) ? debug.get('holiday') : null;
+const HOLIDAY_SEASON = { newyear: 'winter', halloween: 'autumn', spring: 'spring' };
+function currentSeason(state) {
   const q = debug.get('season');
-  if (q === 'newyear') return { season: 'winter', holiday: 'newyear' };
-  if (SEASONS.includes(q)) return { season: q, holiday: null };
-  return Frog.seasonFor(Date.now());
+  let s;
+  if (q === 'newyear') s = { season: 'winter', holiday: 'newyear' };
+  else if (SEASONS.includes(q)) s = { season: q, holiday: null };
+  else s = Frog.seasonFor(Date.now(), state ?? undefined);
+  if (debugHoliday) s = { season: HOLIDAY_SEASON[debugHoliday] ?? s.season, holiday: debugHoliday };
+  return s;
 }
+const debugDecor = debug.get('decor') === 'all';
+const DECOR_KEYS = ['stones', 'reeds_more', 'bloom', 'snail', 'fish', 'dragonfly_house', 'lantern'];
+const lang = (chrome.i18n.getUILanguage?.() || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
+// имя члена семьи: своё или из списка по nameSeed (State.nameOf)
+const nameOf = (m) => (m ? (State.nameOf ? State.nameOf(m, lang) : m.name) || '' : '');
+// фон пруда грузим лениво: без него страница работает как раньше
+let ambientMod = null;
+const loadAmbient = () => (ambientMod ??= import('./ambient.js').catch(() => null));
 const STAGES = ['tadpole', 'froglet', 'adult'];
 const debugStage = STAGES.includes(debug.get('stage')) ? debug.get('stage') : null;
 const familyDemo = ['demo', 'arrive'].includes(debug.get('family')) ? debug.get('family') : null;
@@ -110,18 +137,21 @@ function start() {
     frost = null; // иней перерисуем под новый размер
     initParticles();
     buildReeds();
+    for (const sp of sparkles) sp.at = null; // искорки — к новым местам
   }
 
   // ---------- сезон ----------
 
   function refreshSeason() {
-    const next = currentSeason();
+    const next = currentSeason(state);
     const changed = next.season !== season.season || next.holiday !== season.holiday;
+    const holidayChanged = next.holiday !== season.holiday;
     season = next;
     const b = document.body.classList;
     for (const s of SEASONS) b.toggle(s, s === season.season);
-    b.toggle('newyear', season.holiday === 'newyear');
+    for (const h of HOLIDAYS) b.toggle(h === 'spring' ? 'holiday-spring' : h, h === season.holiday);
     if (changed) { frost = null; initParticles(); buildReeds(); if (winter()) fly = fly?.kind === 'flake' ? fly : null; }
+    if (holidayChanged && season.holiday === 'birthday') maybeConfetti();
   }
 
   // ---------- состояние ----------
@@ -137,6 +167,9 @@ function start() {
     if (!s) return;
     state = s;
     setFamily(s);
+    setDecor(s);
+    refreshSeason(); // день рождения зависит от state.born
+    ambient.sync();
     for (const k of ['satiety', 'mood', 'energy']) {
       const el = $(k);
       el.firstElementChild.style.width = `${clamp(s[k], 0, 100)}%`;
@@ -861,7 +894,7 @@ function start() {
   let family = null;            // state.family (или демо)
   let hasPartner = false;
   let mouse = null;             // курсор, css px; null — ушёл со страницы
-  const deco = { scarf: false, partyHat: false }; // сезонное — как у основной
+  const deco = { scarf: false, partyHat: false, holidayHat: null, flower: false }; // сезонное — как у основной
   let glance = 0, glanceAt = -1;
   let nextGlance = performance.now() + rand(20000, 40000);
   let arrive = null;            // { at, ripple } — пара подплывает (часы кадров)
@@ -874,15 +907,15 @@ function start() {
     const now = Date.now();
     return {
       care: { day: null, streak: 3 },
-      partner: { arrivedAt: familyDemo === 'arrive' ? now - 60000 : now - 50 * HOUR, palette: 'rose', from: null },
+      partner: { arrivedAt: familyDemo === 'arrive' ? now - 60000 : now - 50 * HOUR, palette: 'rose', from: null, nameSeed: 5 },
       clutch: { laidAt: now - 3 * HOUR, size: 4 },
       brood: [
-        { id: 'demo-t1', hatchedAt: now - 10 * HOUR, palette: 'green' },
-        { id: 'demo-t2', hatchedAt: now - 20 * HOUR, palette: 'rose' },
-        { id: 'demo-f1', hatchedAt: now - 50 * HOUR, palette: 'sky' },
-        { id: 'demo-f2', hatchedAt: now - 60 * HOUR, palette: 'sand' },
+        { id: 'demo-t1', hatchedAt: now - 10 * HOUR, palette: 'green', nameSeed: 3 },
+        { id: 'demo-t2', hatchedAt: now - 20 * HOUR, palette: 'rose', nameSeed: 8 },
+        { id: 'demo-f1', hatchedAt: now - 50 * HOUR, palette: 'sky', nameSeed: 1 },
+        { id: 'demo-f2', hatchedAt: now - 60 * HOUR, palette: 'sand', nameSeed: 14 },
       ],
-      guests: [{ id: 'demo-g1', arrivedAt: now - 5 * HOUR, palette: 'sky', from: 'Аня', born: now - 40 * HOUR }],
+      guests: [{ id: 'demo-g1', arrivedAt: now - 5 * HOUR, palette: 'sky', from: 'Аня', born: now - 40 * HOUR, nameSeed: 21 }],
       lastClutchAt: null, released: 2, gifted: 1,
     };
   })();
@@ -1065,7 +1098,7 @@ function start() {
     const asleep = !!state?.asleep;
     const f = {
       palette: p.palette || 'rose', stage: 'adult', lid: 0.35, brow: 0.2, mouth: 0.45,
-      scarf: deco.scarf, partyHat: deco.partyHat,
+      scarf: deco.scarf, partyHat: deco.partyHat, holidayHat: deco.holidayHat, flower: deco.flower,
       breath: (Math.sin(now / (asleep ? 950 : 650) + 1.7) + 1) / 2,
     };
     if (asleep) { f.lid = 1; f.mouth = 0.25; f.brow = 0.3; } else blink(r, f, now);
@@ -1150,7 +1183,7 @@ function start() {
       if (gift?.id === b.id) { f.mouth = 0.85; f.brow = 0; }
       Frog.drawFrog(r.ctx, r.cv.width, f);
       blit(r, x, y, F);
-      if (st === 'froglet') r.hit = { id: b.id, member: b, x, y: y - F * 0.35, rad: F * 0.48, top: y - F * 0.75 };
+      if (st === 'froglet') r.hit = { id: b.id, member: b, x, y: y - F * 0.35, rad: F * 0.48, top: y - F * 0.75, below: py + pb + r0 * 0.38 + 6 };
     }
     // лягушонок, которому открыли подарок, ушёл (вырос/удалён) — закрываем окошко
     if (gift && gift.step !== 'code' && !sprites.get(`f:${gift.id}`)?.hit) closeGift();
@@ -1173,7 +1206,9 @@ function start() {
       const f = kidFace(g.palette, st, r, now);
       if (mouse && !state?.asleep) f.look = clamp((mouse.x - gp.x) / 300, -1, 1) * 0.7;
       Frog.drawFrog(r.ctx, r.cv.width, f);
-      blit(r, gp.x + off, gp.y + bobG + gp.r * 0.06, size);
+      const gx = gp.x + off, gy = gp.y + bobG + gp.r * 0.06;
+      blit(r, gx, gy, size);
+      r.nameHit = { member: g, key: `g:${g.id}`, x: gx - size * 0.4, y: gy - size * 0.85, w: size * 0.8, h: size * 0.85 };
     });
     const names = [...new Set(list.map((g) => (g.from || '').trim()).filter(Boolean))];
     const label = names.length ? t('newtab_family_from', [names.join(', ')]) : t('newtab_family_gift_anon');
@@ -1190,6 +1225,7 @@ function start() {
   const giftEl = $('gift');
   const giftCode = $('gift-code');
   const giftFrom = $('gift-from');
+  const giftTo = $('gift-to');
   const giftErr = $('gift-error');
   let gift = null;              // { id, member, step: 'hover'|'form'|'confirm'|'code', pinned }
   let hideTimer = 0;
@@ -1220,6 +1256,7 @@ function start() {
     const left = kid.member.hatchedAt + (State.GROW_AFTER ?? 48 * HOUR) + (State.LINGER ?? 24 * HOUR) - Date.now();
     $('gift-label').textContent = t('newtab_family_froglet', [String(Math.max(1, Math.ceil(left / HOUR)))]);
     giftFrom.value = '';
+    giftTo.value = '';
     giftErr.hidden = true;
     setStep(step);
     giftEl.hidden = false;
@@ -1245,7 +1282,8 @@ function start() {
 
   $('gift-open').onclick = () => { setStep('form'); giftFrom.focus(); };
   $('gift-create').onclick = () => setStep('confirm');
-  giftFrom.addEventListener('keydown', (e) => { if (e.key === 'Enter') setStep('confirm'); });
+  giftFrom.addEventListener('keydown', (e) => { if (e.key === 'Enter') giftTo.focus(); });
+  giftTo.addEventListener('keydown', (e) => { if (e.key === 'Enter') setStep('confirm'); });
   $('gift-no').onclick = closeGift;
   $('gift-yes').onclick = sendGift;
   $('gift-done').onclick = closeGift;
@@ -1257,17 +1295,18 @@ function start() {
     g.busy = true;
     $('gift-yes').disabled = true;
     const from = giftFrom.value.trim().slice(0, 24);
+    const to = giftTo.value.trim().slice(0, 24); // «кому» — только для альбома
     let code = null;
     try {
       if (demoFam) {
         // демо: настоящий код, но в хранилище ничего не меняется
         code = State.encodeGift
-          ? State.encodeGift({ v: 1, id: g.id, palette: g.member.palette, born: g.member.hatchedAt, from })
+          ? State.encodeGift({ v: 1, id: g.id, palette: g.member.palette, born: g.member.hatchedAt, from, name: nameOf(g.member) })
           : 'FROG1.demo';
         demoGone.add(g.id);
         setFamily(state);
       } else {
-        const res = await chrome.runtime.sendMessage({ type: 'giftFroglet', id: g.id, from });
+        const res = await chrome.runtime.sendMessage({ type: 'giftFroglet', id: g.id, from, to });
         if (res?.state) show(res.state);
         if (typeof res?.gift === 'string') code = res.gift;
       }
@@ -1428,6 +1467,660 @@ function start() {
     pctx.restore();
   }
 
+  // ---------- обживающийся пруд: декор по State.decorFor ----------
+
+  let decor = new Set();
+  const decorPos = {};          // key → { x, y, r } — где нарисовано (для искорки)
+  const sparkles = [];          // { key, at } — подсветка нового
+  const DECOR_SEEN_KEY = 'froggotchi.decorSeen';
+  const SPARKLE_MS = 2600;
+
+  function setDecor(s) {
+    const list = debugDecor ? (State.DECOR?.map((d) => d.key) ?? DECOR_KEYS) : (State.decorFor?.(s) ?? []);
+    const next = new Set(list);
+    if (next.size === decor.size && [...next].every((k) => decor.has(k))) return;
+    const reedsChanged = next.has('reeds_more') !== decor.has('reeds_more');
+    decor = next;
+    if (reedsChanged) buildReeds();
+    // новое — искорка при первом показе; увиденное запоминаем (в отладке — нет)
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(DECOR_SEEN_KEY) || '[]'); } catch {}
+    if (!Array.isArray(seen)) seen = [];
+    const fresh = debugDecor ? [...decor] : [...decor].filter((k) => !seen.includes(k));
+    for (const key of fresh) if (!sparkles.some((sp) => sp.key === key)) sparkles.push({ key, at: null });
+    if (fresh.length && !debugDecor) {
+      try { localStorage.setItem(DECOR_SEEN_KEY, JSON.stringify([...new Set([...seen, ...fresh])])); } catch {}
+    }
+  }
+
+  const lightsOn = () => dark.matches || new Date().getHours() >= 19 || new Date().getHours() < 6 || !!state?.night;
+
+  // камни у левого берега; фонарик стоит на большом
+  function stoneSpot() {
+    const m = Math.min(W, H);
+    return { x: W * 0.065, y: H * 0.68, m };
+  }
+
+  function drawStone(x, y, rx, ry, seed) {
+    const d = dark.matches;
+    pctx.save();
+    // вода у камня
+    pctx.strokeStyle = d ? 'rgba(170,200,215,.18)' : 'rgba(50,100,90,.22)';
+    pctx.lineWidth = 1.2;
+    pctx.beginPath(); pctx.ellipse(x, y + ry * 0.55, rx * 1.25, ry * 0.45, 0, 0, Math.PI * 2); pctx.stroke();
+    const g = pctx.createRadialGradient(x - rx * 0.35, y - ry * 0.5, rx * 0.1, x, y, rx * 1.1);
+    g.addColorStop(0, d ? '#6d7470' : '#b9bcb2');
+    g.addColorStop(1, d ? '#353b39' : '#7d8478');
+    pctx.fillStyle = g;
+    pctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const wob = 1 + Math.sin(a * 3 + seed) * 0.06 + Math.sin(a * 5 + seed * 2) * 0.03;
+      // низ срезан водой
+      const py = y + Math.min(Math.sin(a) * ry * wob, ry * 0.55);
+      const px = x + Math.cos(a) * rx * wob;
+      if (i) pctx.lineTo(px, py); else pctx.moveTo(px, py);
+    }
+    pctx.closePath();
+    pctx.fill();
+    pctx.strokeStyle = d ? 'rgba(0,0,0,.45)' : 'rgba(40,50,35,.45)';
+    pctx.lineWidth = 1.2;
+    pctx.stroke();
+    if (winter()) {
+      pctx.fillStyle = d ? '#cfd9e2' : '#ffffff';
+      pctx.beginPath(); pctx.ellipse(x - rx * 0.05, y - ry * 0.72, rx * 0.72, ry * 0.32, 0, 0, Math.PI * 2); pctx.fill();
+    } else {
+      // мох
+      pctx.fillStyle = d ? 'rgba(90,120,60,.5)' : 'rgba(110,150,70,.55)';
+      pctx.beginPath(); pctx.ellipse(x + rx * 0.2, y - ry * 0.55, rx * 0.35, ry * 0.18, 0.2, 0, Math.PI * 2); pctx.fill();
+    }
+    pctx.restore();
+  }
+
+  function drawStones(now) {
+    const { x, y, m } = stoneSpot();
+    const big = { rx: m * 0.05, ry: m * 0.034 };
+    if (decor.has('stones')) {
+      drawStone(x + m * 0.058, y + m * 0.018, m * 0.03, m * 0.02, 4);
+      drawStone(x, y, big.rx, big.ry, 1);
+      decorPos.stones = { x: x + m * 0.02, y: y - big.ry * 0.3, r: m * 0.07 };
+    } else if (decor.has('lantern')) {
+      drawStone(x, y, big.rx, big.ry, 1); // фонарику нужен хотя бы один камень
+    }
+    if (decor.has('lantern')) drawLantern(x - big.rx * 0.1, y - big.ry * 0.62, m * 0.034, now);
+  }
+
+  // бумажный фонарик: красная «бочка» с рёбрами, ночью и в тёмной теме — тёплый свет
+  function drawLantern(x, y, h, now) {
+    const w = h * 0.78;
+    const lit = lightsOn();
+    const fl = 0.85 + 0.15 * Math.sin(now / 130) * Math.sin(now / 370 + 1);
+    pctx.save();
+    if (lit) {
+      const g = pctx.createRadialGradient(x, y - h * 0.55, 0, x, y - h * 0.55, h * 3.2);
+      g.addColorStop(0, `rgba(255,190,90,${0.42 * fl})`);
+      g.addColorStop(1, 'rgba(255,190,90,0)');
+      pctx.fillStyle = g;
+      pctx.fillRect(x - h * 3.2, y - h * 3.8, h * 6.4, h * 6.4);
+    }
+    const ink = dark.matches ? '#1a1410' : '#2b2118';
+    // ножки-подставка
+    pctx.fillStyle = ink;
+    pctx.fillRect(x - w * 0.32, y - h * 0.12, w * 0.64, h * 0.12);
+    // тело
+    const body = pctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    if (lit) { body.addColorStop(0, '#e2552f'); body.addColorStop(0.5, '#ffcf7a'); body.addColorStop(1, '#e2552f'); }
+    else { body.addColorStop(0, '#a8342a'); body.addColorStop(0.5, '#d9573f'); body.addColorStop(1, '#a8342a'); }
+    pctx.fillStyle = body;
+    pctx.beginPath(); pctx.ellipse(x, y - h * 0.55, w / 2, h * 0.43, 0, 0, Math.PI * 2); pctx.fill();
+    pctx.strokeStyle = ink;
+    pctx.lineWidth = Math.max(0.8, h * 0.04);
+    pctx.stroke();
+    // рёбра
+    pctx.strokeStyle = lit ? 'rgba(150,50,20,.5)' : 'rgba(60,15,10,.45)';
+    for (const k of [-0.5, 0, 0.5]) {
+      pctx.beginPath(); pctx.ellipse(x, y - h * 0.55, Math.abs(k) * w * 0.5 + 0.01, h * 0.43, 0, -Math.PI / 2, Math.PI / 2, k < 0); pctx.stroke();
+    }
+    // крышка, ручка, кисточка
+    pctx.fillStyle = ink;
+    pctx.fillRect(x - w * 0.28, y - h * 1.02, w * 0.56, h * 0.1);
+    pctx.strokeStyle = ink;
+    pctx.beginPath(); pctx.arc(x, y - h * 1.02, w * 0.2, Math.PI, 0); pctx.stroke();
+    pctx.restore();
+    decorPos.lantern = { x, y: y - h * 0.6, r: h };
+  }
+
+  // большая кувшинка цветёт: розово-белый цветок у переднего левого края
+  function drawBloom(now, bob) {
+    const R = S * 0.1;
+    const x = pad.x - pad.rx * 0.6, y = pad.y + pad.ry * 0.58 + bob;
+    pctx.save();
+    pctx.translate(x, y);
+    pctx.fillStyle = 'rgba(0,0,0,.12)';
+    pctx.beginPath(); pctx.ellipse(R * 0.1, R * 0.2, R * 1.05, R * 0.38, 0, 0, Math.PI * 2); pctx.fill();
+    const breathe = 1 + Math.sin(now / 3000) * 0.02;
+    const petal = (a, len, wid, fill, stroke) => {
+      pctx.save();
+      pctx.rotate(a);
+      pctx.beginPath();
+      pctx.moveTo(0, 0);
+      pctx.quadraticCurveTo(wid, -len * 0.5, 0, -len);
+      pctx.quadraticCurveTo(-wid, -len * 0.5, 0, 0);
+      pctx.fillStyle = fill; pctx.fill();
+      pctx.strokeStyle = stroke; pctx.lineWidth = Math.max(0.8, R * 0.04); pctx.stroke();
+      pctx.restore();
+    };
+    // нижний ярус лежит (сплющен перспективой), верхний — торчит вверх веером
+    pctx.save();
+    pctx.scale(1, 0.42);
+    for (let i = 0; i < 9; i++) petal((i / 9) * Math.PI * 2 + 0.2, R * breathe, R * 0.36, '#f8eef2', '#d89cb3');
+    pctx.restore();
+    for (let i = 0; i < 7; i++) {
+      const a = -1.05 + (i / 6) * 2.1;
+      petal(a, R * 0.85 * breathe * (1 - Math.abs(a) * 0.12), R * 0.3, i % 2 ? '#f6c9da' : '#fbe3ec', '#d48aa8');
+    }
+    for (let i = 0; i < 5; i++) petal(-0.6 + (i / 4) * 1.2, R * 0.55, R * 0.22, '#f2a9c4', '#c9759a');
+    pctx.fillStyle = '#f2c94c';
+    pctx.beginPath(); pctx.ellipse(0, -R * 0.08, R * 0.2, R * 0.1, 0, 0, Math.PI * 2); pctx.fill();
+    pctx.restore();
+    decorPos.bloom = { x, y: y - R * 0.4, r: R * 1.2 };
+  }
+
+  // улитка медленно ползёт по маленькой кувшинке туда и обратно
+  function drawSnail(now) {
+    const s = smallPads[0];
+    const m = Math.min(W, H);
+    const rx = s.r * m;
+    const cx = s.x * W, cy = s.y * H + Math.sin(now / 2600 + s.a) * 2;
+    const ph = now / 30000;
+    const x = cx + Math.sin(ph) * rx * 0.5;
+    const dir = Math.cos(ph) >= 0 ? 1 : -1;
+    const k = m * 0.0105;
+    const stretch = 1 + Math.max(0, Math.sin(now / 900)) * 0.08; // «шажки» тела
+    pctx.save();
+    pctx.translate(x, cy - rx * 0.06);
+    pctx.scale(dir, 1);
+    const ink = dark.matches ? '#1a1612' : '#3a2c1c';
+    pctx.lineWidth = Math.max(0.8, k * 0.18);
+    pctx.strokeStyle = ink;
+    // тело
+    pctx.fillStyle = dark.matches ? '#9c9078' : '#d8c9a3';
+    pctx.beginPath();
+    pctx.moveTo(-k * 2.2, 0);
+    pctx.quadraticCurveTo(-k * 2.4, -k * 0.6, -k * 1.2, -k * 0.7);
+    pctx.lineTo(k * 1.6 * stretch, -k * 0.8);
+    pctx.quadraticCurveTo(k * 2.5 * stretch, -k * 0.9, k * 2.4 * stretch, -k * 0.1);
+    pctx.lineTo(-k * 2.2, 0);
+    pctx.closePath(); pctx.fill(); pctx.stroke();
+    // рожки
+    const hx = k * 2 * stretch;
+    for (const [dx, dy] of [[0.5, -2], [1.1, -1.8]]) {
+      pctx.beginPath(); pctx.moveTo(hx, -k * 0.8); pctx.lineTo(hx + k * dx, -k * 0.8 + k * dy); pctx.stroke();
+      pctx.fillStyle = ink;
+      pctx.beginPath(); pctx.arc(hx + k * dx, -k * 0.8 + k * dy, k * 0.22, 0, Math.PI * 2); pctx.fill();
+    }
+    // раковина-спираль
+    const g = pctx.createRadialGradient(-k * 0.3, -k * 2, k * 0.2, 0, -k * 1.6, k * 1.6);
+    g.addColorStop(0, '#e0a96a'); g.addColorStop(1, '#9a5d2e');
+    pctx.fillStyle = g;
+    pctx.beginPath(); pctx.arc(0, -k * 1.6, k * 1.45, 0, Math.PI * 2); pctx.fill(); pctx.stroke();
+    pctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const a = i * 0.32, rr = k * 1.2 * (1 - i / 44);
+      const px = Math.cos(a) * rr, py = -k * 1.6 + Math.sin(a) * rr;
+      if (i) pctx.lineTo(px, py); else pctx.moveTo(px, py);
+    }
+    pctx.stroke();
+    pctx.restore();
+    decorPos.snail = { x, y: cy - k * 1.5, r: k * 3 };
+  }
+
+  // рыбка: тень под водой проплывает раз в полминуты-минуту, плавник режет воду
+  let fish = null;
+  let nextFish = performance.now() + (debugDecor ? 300 : rand(8000, 25000));
+
+  function drawFish(now) {
+    if (!decor.has('fish')) return;
+    if (!fish && now > nextFish) {
+      const ltr = Math.random() < 0.5;
+      fish = { born: now, dur: rand(4500, 7000), ltr, y: rand(H * 0.3, H * 0.85), a: rand(10, 30), ph: rand(0, 6), lastRip: 0 };
+    }
+    if (!fish) return;
+    const p = (now - fish.born) / fish.dur;
+    if (p >= 1) { fish = null; nextFish = now + rand(25000, 60000); return; }
+    const m = Math.min(W, H);
+    const L = m * 0.075;
+    const x = fish.ltr ? W * 0.08 + W * 0.84 * p : W * 0.92 - W * 0.84 * p;
+    const y = fish.y + Math.sin(p * Math.PI * 2 + fish.ph) * fish.a;
+    const vis = Math.sin(p * Math.PI);
+    const wig = Math.sin(now / 140) * 0.25;
+    pctx.save();
+    pctx.translate(x, y);
+    pctx.scale(fish.ltr ? 1 : -1, 1);
+    pctx.globalAlpha = vis * (dark.matches ? 0.5 : 0.32);
+    pctx.fillStyle = dark.matches ? '#000' : '#1e3a3a';
+    pctx.beginPath(); pctx.ellipse(0, 0, L / 2, L * 0.17, 0, 0, Math.PI * 2); pctx.fill();
+    pctx.beginPath();
+    pctx.moveTo(-L * 0.42, 0);
+    pctx.lineTo(-L * 0.72, -L * 0.17 + wig * L * 0.2);
+    pctx.lineTo(-L * 0.68, L * 0.17 + wig * L * 0.2);
+    pctx.closePath(); pctx.fill();
+    // плавник над водой
+    pctx.globalAlpha = vis * 0.85;
+    pctx.fillStyle = dark.matches ? '#4d6f73' : '#3f6a6a';
+    pctx.beginPath();
+    pctx.moveTo(-L * 0.02, -L * 0.1);
+    pctx.quadraticCurveTo(L * 0.02, -L * 0.3, -L * 0.14, -L * 0.34);
+    pctx.lineTo(-L * 0.16, -L * 0.1);
+    pctx.closePath(); pctx.fill();
+    pctx.restore();
+    if (now - fish.lastRip > 650 && vis > 0.3) {
+      fish.lastRip = now;
+      ripples.push({ x, y: y - L * 0.1, at: now, r: rand(18, 30) });
+    }
+    decorPos.fish = { x, y, r: L * 0.6 };
+  }
+
+  // стрекоза сидит на стебле камыша (крылья плоско в стороны, иногда вздрагивают)
+  function drawPerchedDragonfly(now) {
+    if (!perchPos) return;
+    const { x, y } = perchPos;
+    const k = Math.min(W, H) / 700;
+    const shiver = Math.sin(now / 40) * (Math.sin(now / 2700) > 0.93 ? 1 : 0);
+    pctx.save();
+    pctx.translate(x, y);
+    pctx.scale(k, k);
+    pctx.rotate(-0.12);
+    pctx.fillStyle = dark.matches ? 'rgba(200,230,255,.3)' : 'rgba(255,255,255,.75)';
+    pctx.strokeStyle = dark.matches ? 'rgba(200,230,255,.6)' : 'rgba(40,70,90,.45)';
+    pctx.lineWidth = 0.9;
+    for (const [wx, sp] of [[-3, -0.25], [3, 0.25]]) {
+      for (const side of [-1, 1]) {
+        pctx.beginPath();
+        pctx.ellipse(wx + side * 11, -2 + shiver * side, 11, 3, sp * side, 0, Math.PI * 2);
+        pctx.fill(); pctx.stroke();
+      }
+    }
+    pctx.strokeStyle = dark.matches ? '#6fc7c0' : '#2f7f88';
+    pctx.lineCap = 'round';
+    pctx.lineWidth = 2.8;
+    pctx.beginPath(); pctx.moveTo(0, 0); pctx.lineTo(0, 22); pctx.stroke();
+    pctx.fillStyle = pctx.strokeStyle;
+    pctx.beginPath(); pctx.ellipse(0, -2, 2.8, 4.2, 0, 0, Math.PI * 2); pctx.fill();
+    pctx.fillStyle = dark.matches ? '#d8dccb' : '#1d2616';
+    pctx.beginPath(); pctx.arc(-1.6, -6.8, 2.1, 0, Math.PI * 2); pctx.arc(1.6, -6.8, 2.1, 0, Math.PI * 2); pctx.fill();
+    pctx.restore();
+    decorPos.dragonfly_house = { x, y: y + 4 * k, r: 26 * k };
+  }
+
+  // искорки над новым декором (поверх всего, на fx)
+  function drawSparkles(now) {
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      const pos = decorPos[sp.key];
+      if (!pos || !decor.has(sp.key)) continue;
+      sp.at ??= now;
+      const p = (now - sp.at) / SPARKLE_MS;
+      if (p >= 1) { sparkles.splice(i, 1); continue; }
+      const fade = p < 0.15 ? p / 0.15 : 1 - smooth((p - 0.15) / 0.85);
+      xctx.save();
+      const g = xctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, pos.r * 1.6);
+      g.addColorStop(0, `rgba(255,244,190,${0.45 * fade})`);
+      g.addColorStop(1, 'rgba(255,244,190,0)');
+      xctx.fillStyle = g;
+      xctx.fillRect(pos.x - pos.r * 1.6, pos.y - pos.r * 1.6, pos.r * 3.2, pos.r * 3.2);
+      for (let k = 0; k < 6; k++) {
+        const a = k * 1.047 + sp.key.length + p * 1.2;
+        const d = pos.r * (0.5 + 0.55 * ((k * 0.37) % 1)) * (0.8 + p * 0.5);
+        const tw = Math.max(0, Math.sin(p * Math.PI * 3 + k * 1.7));
+        const r = (3 + 3.5 * tw) * fade;
+        if (r < 0.3) continue;
+        const sx = pos.x + Math.cos(a) * d, sy = pos.y + Math.sin(a) * d * 0.7;
+        xctx.fillStyle = '#fff6c8';
+        xctx.strokeStyle = 'rgba(200,150,40,.6)';
+        xctx.lineWidth = 0.8;
+        xctx.beginPath();
+        for (let j = 0; j < 8; j++) {
+          const aa = (j * Math.PI) / 4, rr = j % 2 ? r * 0.3 : r;
+          xctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr);
+        }
+        xctx.closePath(); xctx.fill(); xctx.stroke();
+      }
+      xctx.restore();
+    }
+  }
+
+  // ---------- праздники на сцене ----------
+
+  // проп из frog.js (сетка 100×100, опора — низ квадрата) в свой offscreen; низ-центр в (x, y)
+  function prop(key, size, x, y, draw, still = false) {
+    const r = spriteFor(key, size);
+    if (!still || r.drawnAt !== r.cv.width) {
+      r.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      r.ctx.clearRect(0, 0, r.cv.width, r.cv.height);
+      draw(r.ctx, r.cv.width);
+      r.drawnAt = r.cv.width;
+    }
+    blit(r, x, y, size);
+  }
+
+  // место рядом с лягушкой на кувшинке: справа спереди, а с парой — между ними
+  const padSpot = (bob) => ({ x: pad.x + pad.rx * (hasPartner ? 0.04 : 0.56), y: pad.y + pad.ry * 0.62 + bob });
+
+  function birthdayCandles() {
+    if (season.candles) return season.candles;
+    const born = state?.born;
+    if (!Number.isFinite(born)) return 1;
+    const b = new Date(born), d = new Date();
+    const months = (d.getFullYear() - b.getFullYear()) * 12 + d.getMonth() - b.getMonth();
+    return months >= 12 ? Math.floor(months / 12) : Math.max(1, months);
+  }
+
+  // на кувшинке, перед лягушкой: торт или тыква
+  function drawPadHoliday(now, bob) {
+    const h = season.holiday;
+    if (stage === 'tadpole' && h !== 'birthday') return;
+    const sp = padSpot(bob);
+    if (h === 'birthday' && Frog.drawCake) {
+      const n = birthdayCandles();
+      prop('h:cake', Math.round(S * 0.3), sp.x, sp.y, (c, px) => Frog.drawCake(c, px, now, n));
+    } else if (h === 'halloween' && Frog.drawPumpkin) {
+      prop('h:pump-pad', Math.round(S * 0.24), sp.x, sp.y, (c, px) => Frog.drawPumpkin(c, px, now));
+    }
+  }
+
+  // по берегам: тыквы-фонари (Хеллоуин) и цветы (весна)
+  const SPRING_FLOWERS = [
+    [0.06, 0.995, 0.1, 'tulip'], [0.11, 0.985, 0.075, 'daisy'], [0.035, 0.6, 0.065, 'daisy'],
+    [0.9, 0.99, 0.095, 'lily'], [0.95, 0.975, 0.07, 'tulip'], [0.965, 0.52, 0.06, 'daisy'],
+    [0.5 - 0.27, 0.995, 0.06, 'daisy'], [0.5 + 0.27, 0.995, 0.06, 'tulip'],
+  ];
+
+  function drawBankHoliday(now) {
+    const h = season.holiday;
+    const m = Math.min(W, H);
+    if (h === 'halloween' && Frog.drawPumpkin) {
+      prop('h:pump-bank', Math.round(m * 0.13), W * 0.055, H * 0.995, (c, px) => Frog.drawPumpkin(c, px, now));
+      prop('h:pump-bank2', Math.round(m * 0.085), W * 0.94, H * 0.985, (c, px) => Frog.drawPumpkin(c, px, now + 900));
+      const s = smallPads[3];
+      prop('h:pump-small', Math.round(m * 0.06), s.x * W, s.y * H + Math.sin(now / 2600 + s.a) * 2, (c, px) => Frog.drawPumpkin(c, px, now + 400));
+    } else if (h === 'spring' && Frog.drawFlower) {
+      SPRING_FLOWERS.forEach(([fx, fy, fs, kind], i) => {
+        const size = Math.round(m * fs);
+        const sway = Math.sin(now / 1800 + i * 1.7) * 0.05;
+        const x = W * fx, y = H * fy;
+        const r = spriteFor(`h:flower${i}`, size);
+        if (r.drawnAt !== r.cv.width) {
+          r.ctx.setTransform(1, 0, 0, 1, 0, 0);
+          r.ctx.clearRect(0, 0, r.cv.width, r.cv.height);
+          Frog.drawFlower(r.ctx, r.cv.width, kind);
+          r.drawnAt = r.cv.width;
+        }
+        // качается от ветра вокруг основания стебля
+        pctx.save();
+        pctx.translate(x, y);
+        pctx.rotate(sway);
+        pctx.drawImage(r.cv, -size / 2, -size, size, size);
+        pctx.restore();
+      });
+    }
+  }
+
+  // весна: лепестки на воде
+  let petals = [];
+  const PETAL_COLORS = ['#f7c6d9', '#fbe1ea', '#ffffff', '#f2a9c4'];
+
+  function initPetals() {
+    petals = [];
+    if (!W || season.holiday !== 'spring') return;
+    const n = Math.round(clamp((W * H) / 45000, 14, 34));
+    for (let i = 0; i < n; i++) {
+      petals.push({
+        x: rand(0, W), y: rand(H * 0.15, H * 0.98), vx: rand(3, 9) * (Math.random() < 0.5 ? -1 : 1), vy: rand(-1, 1),
+        rot: rand(0, Math.PI * 2), vr: rand(-0.15, 0.15), s: rand(4, 7) * (0.8 + Math.min(W, H) / 2000),
+        col: PETAL_COLORS[i % PETAL_COLORS.length], ph: rand(0, Math.PI * 2),
+      });
+    }
+  }
+
+  function drawPetals(now, dt) {
+    const sec = dt / 1000;
+    for (const p of petals) {
+      p.x += p.vx * sec; p.y += p.vy * sec; p.rot += p.vr * sec;
+      if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+      if (p.y < H * 0.12) p.vy = Math.abs(p.vy); else if (p.y > H) p.vy = -Math.abs(p.vy);
+      pctx.save();
+      pctx.translate(p.x, p.y + Math.sin(now / 1500 + p.ph) * 1.2);
+      pctx.scale(1, 0.7);
+      pctx.rotate(p.rot);
+      pctx.fillStyle = 'rgba(0,0,0,.1)';
+      pctx.beginPath(); pctx.ellipse(1.5, 2, p.s, p.s * 0.6, 0, 0, Math.PI * 2); pctx.fill();
+      pctx.fillStyle = p.col;
+      pctx.beginPath();
+      pctx.moveTo(-p.s, 0);
+      pctx.quadraticCurveTo(0, -p.s * 0.9, p.s, -p.s * 0.15);
+      pctx.lineTo(p.s * 0.75, 0.1);
+      pctx.lineTo(p.s, p.s * 0.15);
+      pctx.quadraticCurveTo(0, p.s * 0.9, -p.s, 0);
+      pctx.fill();
+      pctx.strokeStyle = 'rgba(190,100,140,.35)';
+      pctx.lineWidth = 0.7;
+      pctx.stroke();
+      pctx.restore();
+    }
+  }
+
+  // Хеллоуин: летучая мышь иногда пролетает в верхней части
+  let bat = null;
+  let nextBat = performance.now() + (debugHoliday ? 600 : rand(5000, 15000));
+
+  function drawBat(now) {
+    if (season.holiday !== 'halloween') { bat = null; return; }
+    if (!bat && now > nextBat) {
+      bat = { born: now, dur: rand(5500, 8000), ltr: Math.random() < 0.5, y: rand(H * 0.08, H * 0.32), a: rand(20, 45), ph: rand(0, 6) };
+    }
+    if (!bat) return;
+    const p = (now - bat.born) / bat.dur;
+    if (p >= 1) { bat = null; nextBat = now + rand(20000, 45000); return; }
+    const x = bat.ltr ? -50 + (W + 100) * p : W + 50 - (W + 100) * p;
+    const y = bat.y + Math.sin(p * Math.PI * 4 + bat.ph) * bat.a;
+    const s = 11 * (0.8 + Math.min(W, H) / 1500);
+    const flap = Math.sin(now / 65);
+    const wy = flap * s * 0.7;
+    xctx.save();
+    xctx.translate(x, y);
+    xctx.scale(bat.ltr ? 1 : -1, 1);
+    xctx.fillStyle = dark.matches ? '#0d0a12' : '#2b2433';
+    xctx.strokeStyle = dark.matches ? 'rgba(255,200,130,.45)' : 'rgba(0,0,0,.2)';
+    xctx.lineWidth = 1;
+    for (const side of [-1, 1]) {
+      xctx.beginPath();
+      xctx.moveTo(0, -s * 0.15);
+      xctx.quadraticCurveTo(side * s * 0.7, -s * 0.7 - wy, side * s * 1.7, -s * 0.25 - wy);
+      xctx.quadraticCurveTo(side * s * 1.35, -wy * 0.5, side * s * 1.12, s * 0.12 - wy * 0.35);
+      xctx.quadraticCurveTo(side * s * 0.92, -wy * 0.3, side * s * 0.7, s * 0.22 - wy * 0.2);
+      xctx.quadraticCurveTo(side * s * 0.45, s * 0.05, side * s * 0.18, s * 0.32);
+      xctx.closePath();
+      xctx.fill(); xctx.stroke();
+    }
+    xctx.beginPath(); xctx.ellipse(0, s * 0.08, s * 0.28, s * 0.42, 0, 0, Math.PI * 2); xctx.fill();
+    xctx.beginPath(); xctx.arc(s * 0.05, -s * 0.38, s * 0.24, 0, Math.PI * 2); xctx.fill();
+    xctx.beginPath();
+    xctx.moveTo(-s * 0.12, -s * 0.52); xctx.lineTo(-s * 0.2, -s * 0.85); xctx.lineTo(0, -s * 0.58);
+    xctx.lineTo(s * 0.18, -s * 0.85); xctx.lineTo(s * 0.24, -s * 0.5); xctx.closePath(); xctx.fill();
+    xctx.fillStyle = '#ffd36b';
+    xctx.beginPath(); xctx.arc(s * 0.0, -s * 0.4, s * 0.05, 0, Math.PI * 2); xctx.arc(s * 0.16, -s * 0.4, s * 0.05, 0, Math.PI * 2); xctx.fill();
+    xctx.restore();
+  }
+
+  // день рождения: конфетти при первом открытии в этот день
+  const CONFETTI_KEY = 'froggotchi.confettiDay';
+  const CONFETTI_COLORS = ['#ff6b6b', '#ffd166', '#7bd88f', '#5ec8ff', '#d79bff', '#ff9ecf'];
+  let confetti = [];
+  let confettiPending = false;
+
+  function maybeConfetti() {
+    const d = new Date();
+    const day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    if (!debugHoliday) {
+      try {
+        if (localStorage.getItem(CONFETTI_KEY) === day) return;
+        localStorage.setItem(CONFETTI_KEY, day);
+      } catch { return; }
+    }
+    confettiPending = true;
+  }
+
+  function drawConfetti(now, dt) {
+    if (confettiPending && W) {
+      confettiPending = false;
+      const n = Math.round(clamp(W / 8, 90, 220));
+      for (let i = 0; i < n; i++) {
+        confetti.push({
+          x: rand(0, W), y: rand(-H * 0.6, -10), vx: rand(-25, 25), vy: rand(90, 170),
+          rot: rand(0, 6.28), vr: rand(-6, 6), flip: rand(0, 6.28), vf: rand(5, 11),
+          w: rand(5, 9), h: rand(3, 5), col: CONFETTI_COLORS[i % CONFETTI_COLORS.length], ph: rand(0, 6.28),
+        });
+      }
+    }
+    if (!confetti.length) return;
+    const sec = dt / 1000;
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += (c.vx + Math.sin(now / 400 + c.ph) * 30) * sec;
+      c.y += c.vy * sec;
+      c.rot += c.vr * sec; c.flip += c.vf * sec;
+      if (c.y > H + 20) { confetti.splice(i, 1); continue; }
+      xctx.save();
+      xctx.translate(c.x, c.y);
+      xctx.rotate(c.rot);
+      xctx.scale(1, Math.cos(c.flip));
+      xctx.fillStyle = c.col;
+      xctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      xctx.restore();
+    }
+  }
+
+  // ---------- имена: подпись при наведении ----------
+
+  let nameTag = null; // { key, text, x, y, below, at }
+  const mainName = () => (typeof state?.name === 'string' && state.name.trim()) || t('frog_default_name');
+
+  function pickName() {
+    if (!mouse || !state) return null;
+    const { x, y } = mouse;
+    const inBox = (b) => b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    for (const r of sprites.values()) {
+      if (r.hit && Math.hypot(x - r.hit.x, y - r.hit.y) < r.hit.rad) {
+        return { key: `f:${r.hit.id}`, text: nameOf(r.hit.member), x: r.hit.x, y: r.hit.below, below: true };
+      }
+      if (inBox(r.nameHit)) return { key: r.nameHit.key, text: nameOf(r.nameHit.member), x: r.nameHit.x + r.nameHit.w / 2, y: r.nameHit.y - 2 };
+    }
+    if (family?.partner && inPartner(x, y)) {
+      return { key: 'partner', text: nameOf(family.partner), x: partnerBox.x + partnerBox.w / 2, y: partnerBox.y + partnerBox.h * 0.05 };
+    }
+    const body = stage === 'tadpole'
+      ? { x: frogX + FS * 0.15, y: frogY + FS * 0.25, w: FS * 0.7, h: FS * 0.6 }
+      : { x: frogX + FS * 0.18, y: frogY + FS * 0.3, w: FS * 0.64, h: FS * 0.66 };
+    if (inBox(body)) return { key: 'main', text: mainName(), x: frogX + FS / 2, y: Math.max(26, frogY + FS * (stage === 'tadpole' ? 0.2 : 0.12)) };
+    return null;
+  }
+
+  function drawNameTag(now) {
+    const want = pickName();
+    if (!want?.text) { nameTag = null; return; }
+    if (nameTag?.key !== want.key) nameTag = { ...want, at: now };
+    else Object.assign(nameTag, want);
+    const a = clamp((now - nameTag.at) / 180, 0, 1);
+    xctx.save();
+    xctx.globalAlpha = a;
+    xctx.font = '500 12px system-ui, sans-serif';
+    const tw = xctx.measureText(nameTag.text).width;
+    const w = tw + 18, h = 20;
+    const x = clamp(nameTag.x - w / 2, 6, W - w - 6);
+    const y = nameTag.below ? nameTag.y : nameTag.y - h - (1 - a) * -4;
+    xctx.fillStyle = dark.matches ? 'rgba(16,28,30,.82)' : 'rgba(250,252,245,.9)';
+    xctx.strokeStyle = dark.matches ? 'rgba(227,232,214,.18)' : 'rgba(29,38,22,.16)';
+    xctx.lineWidth = 1;
+    xctx.beginPath();
+    xctx.roundRect ? xctx.roundRect(x, y, w, h, 10) : xctx.rect(x, y, w, h);
+    xctx.fill(); xctx.stroke();
+    xctx.fillStyle = dark.matches ? '#e3e8d6' : '#1d2616';
+    xctx.textAlign = 'center';
+    xctx.textBaseline = 'middle';
+    xctx.fillText(nameTag.text, x + w / 2, y + h / 2 + 0.5);
+    xctx.restore();
+  }
+
+  // ---------- фон пруда: кнопка-динамик ----------
+  // Заглушено по умолчанию (chrome.storage.local 'ambientMuted' !== false), общее для всех вкладок.
+  // Играет только видимая вкладка; запуск — по жесту (клик / M). Если контекст не запустился
+  // (нет жеста) — кнопка показывает «заглушено», хранилище не трогаем.
+
+  const ambient = (() => {
+    const btn = $('ambient');
+    let cfg = settings?.ambient ?? null;
+    let stored = true;     // ambientMuted из хранилища
+    let blocked = false;   // не запустилось без жеста
+    let playing = null;    // kind, который сейчас играет (или запускается)
+    let ticket = 0;
+    const vol = () => clamp(Number.isFinite(cfg?.volume) ? cfg.volume : 0.4, 0, 1);
+    const kind = () => (['rain', 'chorus', 'wind', 'auto'].includes(cfg?.kind) ? cfg.kind : 'off');
+
+    function render() {
+      const muted = stored || blocked;
+      btn.hidden = kind() === 'off';
+      btn.classList.toggle('muted', muted);
+      btn.setAttribute('aria-pressed', String(!muted));
+      const label = t(muted ? 'newtab_ambient_play' : 'newtab_ambient_mute');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+
+    async function sync() {
+      render();
+      const k = kind();
+      const active = k !== 'off' && !(stored || blocked) && document.visibilityState === 'visible';
+      if (!active && !playing) return;
+      const mod = await loadAmbient();
+      if (!mod) return;
+      const want = active ? (k === 'auto' ? mod.resolveAuto(state, Date.now()) : k) : null;
+      if (want === playing) { if (want) mod.setAmbientVolume(vol()); return; }
+      const my = ++ticket;
+      playing = want;
+      if (!want) { mod.stopAmbient(0.4); return; }
+      const ok = await mod.startAmbient(want, vol()).catch(() => false);
+      if (!ok && my === ticket) { blocked = true; playing = null; mod.stopAmbient(0); render(); }
+    }
+
+    function toggle() {
+      const muted = stored || blocked;
+      blocked = false;
+      stored = !muted;
+      chrome.storage.local.set({ ambientMuted: stored }).catch(() => {});
+      sync();
+    }
+
+    btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); btn.blur(); });
+    addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyM' && e.key?.toLowerCase() !== 'm') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || btn.hidden) return;
+      const el = e.target;
+      if (el?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+      e.preventDefault();
+      toggle();
+    });
+    document.addEventListener('visibilitychange', sync);
+    chrome.storage.onChanged.addListener((ch, area) => {
+      if (area === 'local' && 'ambientMuted' in ch) { stored = ch.ambientMuted.newValue !== false; if (stored) blocked = false; sync(); }
+      if (area === 'sync' && ch.settings) { cfg = ch.settings.newValue?.ambient ?? null; sync(); }
+    });
+    chrome.storage.local.get('ambientMuted').then((v) => { stored = v?.ambientMuted !== false; sync(); }, () => {});
+    if (kind() !== 'off') loadAmbient(); // модуль заранее — чтобы клик сразу запускал звук
+    render();
+    return { sync };
+  })();
+
   // ---------- кадр ----------
 
   let last = performance.now();
@@ -1441,11 +2134,19 @@ function start() {
     if (state) {
       face = Frog.faceFor(state, Date.now());
       if (debugStage) face.stage = debugStage;
-      // подмена сезона для отладки — шарф и колпак тоже по ней
-      if (debug.has('season')) { face.scarf = winter(); face.partyHat = season.holiday === 'newyear'; }
+      // подмена сезона/праздника для отладки — шарф, колпак, шляпа ведьмы и цветок тоже по ней
+      if (debug.has('season') || debugHoliday) {
+        const h = season.holiday;
+        face.scarf = winter();
+        face.partyHat = h === 'newyear' || h === 'birthday';
+        face.holidayHat = h === 'halloween' ? 'witch' : null;
+        face.flower = h === 'spring';
+        if (face.partyHat || face.holidayHat) face.hat = null;
+      }
       const st = face.stage || 'adult';
       if (st !== stage) { stage = st; layout(); }
       deco.scarf = !!face.scarf; deco.partyHat = !!face.partyHat;
+      deco.holidayHat = face.holidayHat ?? null; deco.flower = !!face.flower;
     }
     updateGlance(now);
     const bob = drawPond(now, dt);

@@ -35,3 +35,24 @@ textarea { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 7px 9p
   border: 1.5px solid var(--muted); border-radius: 8px; word-break: break-all; }
 textarea:focus { outline: none; border-color: var(--accent); }
 @media (prefers-color-scheme: dark) { textarea { background: rgba(0, 0, 0, .2); } }
+
+/* имя */
+.name-box { display: flex; flex-direction: column; gap: 6px; margin: 0 0 22px; }
+.name-box input[type="text"] { box-sizing: border-box; width: 220px; padding: 5px 9px; font: inherit; font-weight: 600; color: var(--ink);
+  background: rgba(255, 255, 255, .55); border: 1.5px solid var(--muted); border-radius: 8px; }
+.name-box input[type="text"]:focus { outline: none; border-color: var(--accent); }
+@media (prefers-color-scheme: dark) { .name-box input[type="text"] { background: rgba(0, 0, 0, .2); } }
+
+/* фон пруда: переключатель-сегменты */
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.seg label { cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: inline-block; padding: 4px 12px; border: 1.5px solid color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 999px; font-size: 13px; }
+.seg label:hover span { border-color: var(--accent); }
+.seg input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ambient-about { min-height: 1.4em; margin-bottom: 8px; }
+.vol { font-size: 13px; }
+.vol input[type="range"] { width: 160px; accent-color: var(--accent); }
+.vol output { min-width: 3ch; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vol:has(input:disabled) label, .vol:has(input:disabled) output { opacity: .5; }
