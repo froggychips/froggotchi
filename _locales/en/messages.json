@@ -562,5 +562,483 @@
   },
   "newtab_ambient_mute": {
     "message": "Mute the pond (M)"
+  },
+  "status_todo_stale": {
+    "message": "One of the to-dos has been waiting a week. Not judging. Just sighing."
+  },
+  "status_all_done": {
+    "message": "All done for today. A lily opened. I'll nap on it."
+  },
+  "todo_title": {
+    "message": "To-dos"
+  },
+  "todo_pill": {
+    "message": "$DONE$ of $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "todo_pill_empty": {
+    "message": "To-dos"
+  },
+  "todo_pill_label": {
+    "message": "To-dos: $DONE$ of $TOTAL$ done. Press T to open",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "todo_placeholder": {
+    "message": "New to-do…"
+  },
+  "todo_add_label": {
+    "message": "New to-do"
+  },
+  "todo_collapse": {
+    "message": "Collapse (Esc)"
+  },
+  "todo_empty": {
+    "message": "Nothing to do. The frog approves."
+  },
+  "todo_all_done": {
+    "message": "All done for today. A lily is blooming."
+  },
+  "todo_focus": {
+    "message": "Focus on this one"
+  },
+  "todo_focus_active": {
+    "message": "Focusing on this now"
+  },
+  "todo_delete": {
+    "message": "Delete"
+  },
+  "todo_delete_confirm": {
+    "message": "Delete?"
+  },
+  "todo_yes": {
+    "message": "Yes"
+  },
+  "todo_no": {
+    "message": "No"
+  },
+  "todo_edit_hint": {
+    "message": "Double-click to edit"
+  },
+  "todo_edit_label": {
+    "message": "Edit to-do"
+  },
+  "todo_stale": {
+    "message": "been hanging around"
+  },
+  "todo_stale_sigh": {
+    "message": "The frog sighs softly"
+  },
+  "todo_hint_fast": {
+    "message": "Too quick — the frog didn't buy it"
+  },
+  "todo_hint_limit": {
+    "message": "Enough flies for today"
+  },
+  "todo_full": {
+    "message": "100 open to-dos. Maybe finish one first?"
+  },
+  "newtab_game": {
+    "message": "Fly swatter"
+  },
+  "newtab_postcard": {
+    "message": "Save a pond postcard"
+  },
+  "postcard_greet_winter": {
+    "message": "Greetings from a frozen pond"
+  },
+  "postcard_greet_spring": {
+    "message": "Spring has reached the pond"
+  },
+  "postcard_greet_summer": {
+    "message": "Warm greetings from the pond"
+  },
+  "postcard_greet_autumn": {
+    "message": "Leaves are falling into the pond"
+  },
+  "postcard_greet_newyear": {
+    "message": "Happy New Year from the pond!"
+  },
+  "postcard_greet_halloween": {
+    "message": "Spooky croaks from the pond"
+  },
+  "postcard_greet_birthday": {
+    "message": "Birthday at the pond!"
+  },
+  "postcard_pair": {
+    "message": "$1 & $2",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      }
+    }
+  },
+  "postcard_days_one": {
+    "message": "Together for $1 day",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_days_few": {
+    "message": "Together for $1 days",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_days_many": {
+    "message": "Together for $1 days",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_days_other": {
+    "message": "Together for $1 days",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_eaten": {
+    "message": "Tabs eaten: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_wish": {
+    "message": "Wish you were here. It’s a bit damp."
+  },
+  "game_title": {
+    "message": "Fly swatter"
+  },
+  "game_score": {
+    "message": "Score"
+  },
+  "game_seconds": {
+    "message": "s"
+  },
+  "game_combo": {
+    "message": "Combo $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "game_hint": {
+    "message": "Click the flies — the frog does the rest. Esc to leave."
+  },
+  "game_go": {
+    "message": "Go!"
+  },
+  "game_miss": {
+    "message": "miss"
+  },
+  "game_result_0": {
+    "message": "Not a single fly. The frog is being polite about it."
+  },
+  "game_result_1": {
+    "message": "A light snack. Better than nothing."
+  },
+  "game_result_2": {
+    "message": "Lunch is served. The frog is pleased."
+  },
+  "game_result_3": {
+    "message": "A feast! The frog may need a nap."
+  },
+  "game_best": {
+    "message": "Best: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "game_new_best": {
+    "message": "New record!"
+  },
+  "game_stats": {
+    "message": "Caught: $1 · Best combo: $2 · Accuracy: $3%",
+    "placeholders": {
+      "caught": {
+        "content": "$1"
+      },
+      "combo": {
+        "content": "$2"
+      },
+      "acc": {
+        "content": "$3"
+      }
+    }
+  },
+  "game_again": {
+    "message": "Again"
+  },
+  "game_close": {
+    "message": "Close"
+  },
+  "popup_todos": {
+    "message": "To-dos: $1 of $2"
+  },
+  "popup_todos_all_done": {
+    "message": "To-dos: all $1 done. Ribbit."
+  },
+  "popup_todos_empty": {
+    "message": "No to-dos. Suspicious."
+  },
+  "popup_todos_hint": {
+    "message": "The list lives on the new tab"
+  },
+  "popup_focus_task": {
+    "message": "Focus:"
+  },
+  "popup_badge_new": {
+    "message": "New badge"
+  },
+  "popup_badge_open": {
+    "message": "See it in the album"
+  },
+  "popup_more": {
+    "message": "More"
+  },
+  "popup_postcard": {
+    "message": "Postcard"
+  },
+  "popup_postcard_hint": {
+    "message": "Save a pond postcard (PNG)"
+  },
+  "popup_postcard_wait": {
+    "message": "Painting… don't nudge the brush."
+  },
+  "popup_postcard_done": {
+    "message": "Postcard saved. Turned out nice, I think."
+  },
+  "popup_postcard_failed": {
+    "message": "Couldn't paint it. The brush sank."
+  },
+  "popup_invite": {
+    "message": "Invite over"
+  },
+  "popup_invite_hint": {
+    "message": "A code for a friend: my frog swims over to their pond"
+  },
+  "popup_invite_copy": {
+    "message": "Copy"
+  },
+  "popup_invite_copied": {
+    "message": "Copied. Send it to a friend."
+  },
+  "popup_invite_about": {
+    "message": "Your friend pastes it in Options → “Host guests”."
+  },
+  "popup_invite_failed": {
+    "message": "Couldn't make a code. I think I dozed off."
+  },
+  "options_visit": {
+    "message": "Pond visits"
+  },
+  "options_visit_about": {
+    "message": "Swap codes with a friend: their frog (with partner and little ones) floats over on its own lily pad, sits for a minute, waves and swims home. Nothing in your pond changes — it's just a visit."
+  },
+  "options_visit_invite": {
+    "message": "Invite over"
+  },
+  "options_visit_invite_make": {
+    "message": "Make a code"
+  },
+  "options_visit_invite_hint": {
+    "message": "Send it to a friend — with it, my frog swims over to their new tab."
+  },
+  "options_visit_copy": {
+    "message": "Copy"
+  },
+  "options_visit_copied": {
+    "message": "Copied. Now send it — I'll pack my lily pad."
+  },
+  "options_visit_invite_failed": {
+    "message": "Couldn't make a code. I think I dozed off."
+  },
+  "options_visit_accept": {
+    "message": "Host guests"
+  },
+  "options_visit_placeholder": {
+    "message": "Paste a POND1.… code from a friend"
+  },
+  "options_visit_accept_btn": {
+    "message": "Let them in"
+  },
+  "options_visit_err_invalid": {
+    "message": "That doesn't look like a visit code. Check it was copied whole."
+  },
+  "options_visit_done": {
+    "message": "$1 is on the way — look at the new tab."
+  },
+  "options_postcard": {
+    "message": "Pond postcard"
+  },
+  "options_postcard_hint": {
+    "message": "A 1200×800 picture: the pond, the frog, the family and a caption. Send it to someone or keep it."
+  },
+  "options_postcard_save": {
+    "message": "Save postcard"
+  },
+  "options_postcard_wait": {
+    "message": "Painting… don't nudge the brush."
+  },
+  "options_postcard_done": {
+    "message": "Saved to downloads. Looks like me, only more serious."
+  },
+  "options_postcard_failed": {
+    "message": "Couldn't paint it. The brush sank."
+  },
+  "album_badges_title": {
+    "message": "Badges"
+  },
+  "album_badges_count": {
+    "message": "$1 of $2"
+  },
+  "album_badges_got": {
+    "message": "earned $1"
+  },
+  "album_badges_locked": {
+    "message": "Not yet. Some day."
+  },
+  "album_badges_name_eaten_100": {
+    "message": "Snacker"
+  },
+  "album_badges_hint_eaten_100": {
+    "message": "Eat 100 tabs"
+  },
+  "album_badges_name_eaten_1000": {
+    "message": "Tab gourmet"
+  },
+  "album_badges_hint_eaten_1000": {
+    "message": "Eat 1000 tabs"
+  },
+  "album_badges_name_flies_100": {
+    "message": "Fly catcher"
+  },
+  "album_badges_hint_flies_100": {
+    "message": "Catch 100 flies"
+  },
+  "album_badges_name_focus_10": {
+    "message": "Focused"
+  },
+  "album_badges_hint_focus_10": {
+    "message": "Finish 10 focus sessions"
+  },
+  "album_badges_name_focus_week": {
+    "message": "Week of calm"
+  },
+  "album_badges_hint_focus_week": {
+    "message": "Focus 7 days in a row"
+  },
+  "album_badges_name_night_owl": {
+    "message": "Night owl"
+  },
+  "album_badges_hint_night_owl": {
+    "message": "Be up after 2 AM on 5 different nights"
+  },
+  "album_badges_name_early_bird": {
+    "message": "Early bird"
+  },
+  "album_badges_hint_early_bird": {
+    "message": "Pet or feed the frog between 5 and 8 AM on 5 different days"
+  },
+  "album_badges_name_partner": {
+    "message": "Two on a pad"
+  },
+  "album_badges_hint_partner": {
+    "message": "Someone swims over to stay"
+  },
+  "album_badges_name_gifted_3": {
+    "message": "Generous pond"
+  },
+  "album_badges_hint_gifted_3": {
+    "message": "Gift 3 froglets to friends"
+  },
+  "album_badges_name_released_10": {
+    "message": "Big world"
+  },
+  "album_badges_hint_released_10": {
+    "message": "See 10 froglets off into the world"
+  },
+  "album_badges_name_todos_50": {
+    "message": "Done and done"
+  },
+  "album_badges_hint_todos_50": {
+    "message": "Finish 50 to-dos"
+  },
+  "album_badges_name_all_done_7": {
+    "message": "Lily bloom"
+  },
+  "album_badges_hint_all_done_7": {
+    "message": "Close every to-do of the day, 7 times"
+  },
+  "album_badges_name_fly_record_30": {
+    "message": "Fly swatter"
+  },
+  "album_badges_hint_fly_record_30": {
+    "message": "Score 30 in Fly Swat"
+  },
+  "album_badges_name_birthday": {
+    "message": "Happy birthday"
+  },
+  "album_badges_hint_birthday": {
+    "message": "Celebrate the frog's birthday"
+  },
+  "album_badges_name_zombie_slayer": {
+    "message": "Zombie hunter"
+  },
+  "album_badges_hint_zombie_slayer": {
+    "message": "Eat 50 zombie tabs"
+  },
+  "album_badges_name_names": {
+    "message": "Named"
+  },
+  "album_badges_hint_names": {
+    "message": "Give the frog a name"
+  },
+  "visit_plate": {
+    "message": "Visiting: $1"
+  },
+  "visit_together": {
+    "message": "together $1 d. · ate $2 tabs"
+  },
+  "visit_with_partner": {
+    "message": "with $1"
+  },
+  "visit_with_kids": {
+    "message": "little ones: $1"
+  },
+  "visit_close": {
+    "message": "Swim home"
+  },
+  "visit_friend": {
+    "message": "A friend's frog"
   }
 }

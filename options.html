@@ -89,6 +89,37 @@
       </div>
       <p id="giftMsg" class="msg" role="status" hidden></p>
     </section>
+
+    <section>
+      <h2 data-i18n="options_visit"></h2>
+      <small class="hint" data-i18n="options_visit_about"></small>
+      <h3 data-i18n="options_visit_invite"></h3>
+      <div class="actions">
+        <button type="button" id="inviteMake" class="btn" data-i18n="options_visit_invite_make"></button>
+      </div>
+      <div id="inviteBox" class="code-box" hidden>
+        <textarea id="inviteCode" rows="3" readonly spellcheck="false"></textarea>
+        <div class="actions">
+          <button type="button" id="inviteCopy" class="btn small" data-i18n="options_visit_copy"></button>
+          <small data-i18n="options_visit_invite_hint"></small>
+        </div>
+      </div>
+      <h3 data-i18n="options_visit_accept"></h3>
+      <textarea id="visitCode" rows="3" spellcheck="false" autocomplete="off" data-i18n-placeholder="options_visit_placeholder"></textarea>
+      <div class="actions">
+        <button type="button" id="visitAccept" class="btn" data-i18n="options_visit_accept_btn" disabled></button>
+      </div>
+      <p id="visitMsg" class="msg" role="status" hidden></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="options_postcard"></h2>
+      <small class="hint" data-i18n="options_postcard_hint"></small>
+      <div class="actions">
+        <button type="button" id="postcardMake" class="btn" data-i18n="options_postcard_save"></button>
+      </div>
+      <p id="postcardMsg" class="msg" role="status" hidden></p>
+    </section>
   </main>
   <script type="module" src="options.js"></script>
 </body>

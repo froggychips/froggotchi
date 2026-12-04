@@ -13,6 +13,7 @@
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-6e8b4c">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e8b4c">
   <img alt="Privacy" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-a6b982">
+  <a href="https://github.com/froggychips/froggotchi/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/froggychips/froggotchi/actions/workflows/test.yml/badge.svg"></a>
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-1d2616">
 </p>
 
@@ -23,7 +24,7 @@
 Most tab managers nag you. Froggotchi just gets hungry.
 Close a tab — the frog eats it. Too many tabs — it's stuffy in the pond. Sit through a 25‑minute focus session — the frog dozes next to you and is proud of you afterwards. Nobody dies, there are no notifications, and nothing ever leaves your browser.
 
-It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **pomodoro / focus timer** and a **cozy new tab page** — wearing a frog costume.
+It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **pomodoro / focus timer**, a tiny **to‑do list** and a **cozy new tab page** — wearing a frog costume.
 
 ## Meet the frog
 
@@ -38,7 +39,13 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
     <td colspan="2"><img src="docs/birthday.png" alt="Birthday on the pond: party hats, a cake with candles and confetti" width="49%"> <img src="docs/decor.png" alt="A fully settled pond: stones, lantern, snail, blooming lily, fish and dragonfly" width="49%"></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/album.png" alt="The pond album" width="60%"></td>
+    <td colspan="2"><img src="docs/todos.png" alt="To-do list on the new tab: finished tasks turn into flies for the frog" width="49%"> <img src="docs/idle.png" alt="The frog croaking on its own with a puffed-up throat" width="49%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/game.png" alt="Fly Swatter mini-game: the frog snaps flies with its tongue" width="49%"> <img src="docs/postcard.png" alt="A pond postcard with the frog family, generated as a PNG" width="49%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/album.png" alt="The pond album" width="49%"> <img src="docs/badges.png" alt="Badges: achievements with progress bars" width="34%"></td>
   </tr>
 </table>
 
@@ -61,11 +68,28 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - A lily pad, ripples, reeds and cattails. Flies buzz by — **click one and the frog snaps it with its tongue**.
 - **Seasons**: snow, ice and a knitted scarf in winter, string lights and a party hat around New Year, floating leaves in autumn, dragonflies in summer.
 - **Weather follows mood**: rain when the frog is sad, sun when it's happy, a moon at night.
+- **The frog has a life of its own**: every so often it scratches, looks around, croaks with a puffed‑up throat, snaps at a gnat (and sometimes misses — on purpose, obviously), dives and comes back with a droplet or a strand of seaweed, hops to a neighbouring pad, dozes off, or just stares at you when you stop moving the mouse. A hungry frog follows flies with its eyes, a sad one sighs a bubble, and with a partner they chat in little speech clouds or lean on each other. It politely stops the moment you move the mouse.
 - Can be turned off in settings — you get Chrome's regular new tab back.
 
 ### ⏱ Focus mode
 - "**Sit with me for 25 min**" — the frog dozes next to you and recharges, the toolbar badge counts down.
 - Open a new tab during focus and it wakes up and gives you *a look*.
+
+### ✅ A to‑do list that feeds the frog
+- A small panel in the corner of the new tab — collapsed to "3 of 5", opens with a click or **T**.
+- **Finish a task and it turns into a fly** that the frog catches. That's a bigger treat than an ordinary fly, and it counts toward pond decor.
+- Close everything for the day and **a water lily blooms** on the pond.
+- "**Focus on this task**" starts a focus session with the task's name in the popup.
+- Unfinished tasks simply carry over. After a week the frog sighs at one, that's all — no penalties.
+- Fair play: a task has to live at least 10 minutes to count, max 5 rewarded per day, and un‑ticking/re‑ticking gives nothing.
+
+### 🎮 Fly Swatter, postcards and visits
+- **Fly Swatter** — a 30‑second mini‑game on the new tab: click flies, the frog does the rest. Golden flies, combos up to ×5, a personal record.
+- **Pond postcard** — save a PNG of your pond with the family, decor, season or holiday, a stamp and a postmark. Made locally, ready to share.
+- **Visit a friend's pond** — make an invite code; your friend opens it and your frog (with partner and kids) swims over to say hi for a little while.
+
+### 🏅 Badges
+- 16 badges with progress bars — *Night Owl*, *Tab Gourmet*, *Fly Catcher*, *Blooming Pond*, *Zombie Hunter* and more. A little toast in the popup when you earn one; the full collection lives in the album.
 
 ### 🥚 Growing up and a family
 - A new frog starts as a **tadpole**, becomes a **froglet** after a day and an adult after 60 hours.
@@ -85,6 +109,8 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - **Let the frog out** on the current page for a minute — it hops around the corner and chases your cursor.
 - An optional, synthesized **ribbit** (off by default).
 - **Backup** the frog to a file and restore it.
+- **Respects "reduce motion"**: the system setting (or `?reduced=1`) calms everything down — slower flies, no ripples or bouncing, only quiet idle moves.
+- **Easy on the battery**: animations pause when the tab is hidden and drop to a few frames per second when nothing is happening.
 - English and Russian UI.
 
 <p align="center"><img src="docs/stages.png" alt="All the faces: tadpole, froglet and adult in different palettes and outfits" width="80%"></p>
@@ -122,6 +148,7 @@ Open tabs are only **counted** — the extension can't read their addresses or t
 - Nothing ticks in the background: the state stores timestamps and is recalculated on every event (`state.js`), so the frog keeps "living" even while the browser is closed.
 - **Every frog is drawn procedurally on `<canvas>`** (`frog.js`) — eyelids, brows, mouth, palettes, outfits and the tongue are parameters, not sprites.
 - Sounds are synthesized with the Web Audio API — no audio files.
+- Tests use the built‑in `node --test` with tiny `chrome.*` stubs — still zero dependencies. Run `npm test`; GitHub Actions runs them on every push in two time zones.
 
 ## Contributing
 
@@ -129,7 +156,7 @@ Ideas, bug reports and frog puns are welcome in [Issues](https://github.com/frog
 
 ## По‑русски
 
-**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. У всех есть имена, пруд постепенно обживается (камни, улитка, рыбка, фонарик), есть альбом, тихие звуки пруда с кнопкой заглушения и праздники — от Хэллоуина до дня рождения лягушки с тортиком. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
+**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, ест сделанные задачи из списка дел на новой вкладке (каждая превращается в муху), сама по себе квакает, ныряет, дремлет и чешется, пока ты не трогаешь мышь, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. У всех есть имена, пруд постепенно обживается (камни, улитка, рыбка, фонарик), есть альбом со значками, мини‑игра «Мухобойка», открытка из пруда, приглашение в гости к другу, режим «меньше движения», тихие звуки пруда с кнопкой заглушения и праздники — от Хэллоуина до дня рождения лягушки с тортиком. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
 
 ## License
 

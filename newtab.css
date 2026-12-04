@@ -88,14 +88,6 @@ body.newyear #clock { top: 62px; }
 .bar i { display: block; height: 100%; width: 0; background: var(--bar); transition: width .6s; }
 .bar.low i { background: var(--bar-low); }
 
-#settings {
-  position: fixed;
-  right: 18px; bottom: 18px;
-  color: var(--muted);
-  opacity: .5;
-  z-index: 4;
-}
-#settings:hover { opacity: 1; }
 
 #off { position: fixed; right: 18px; bottom: 14px; font-size: 12px; }
 #off a { color: var(--muted); }
@@ -160,21 +152,62 @@ body.off { background: none; }
 #gift button:disabled { opacity: .5; cursor: default; }
 #gift-error { color: var(--bar-low); }
 
-/* ---------- фон пруда: динамик рядом с шестерёнкой ---------- */
-#ambient {
+/* ---------- угловой ряд: открытка, мухобойка, динамик, шестерёнка ---------- */
+/* скрытый динамик не оставляет дырки — ряд прижат вправо */
+#corner {
   position: fixed;
-  right: 46px; bottom: 16px;
+  right: 14px; bottom: 14px;
   z-index: 4;
-  padding: 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* лёгкая подложка, как у плашки дел: иконки читаются и на инее, и на камышах */
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: rgba(250, 252, 245, .38);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+@media (prefers-color-scheme: dark) {
+  #corner { background: rgba(10, 18, 22, .5); }
+}
+#corner > button, #corner > a {
+  display: block;
+  padding: 3px;
   border: 0;
+  border-radius: 6px;
   background: none;
-  color: var(--muted);
-  opacity: .5;
+  color: var(--ink);
+  opacity: .62;
   line-height: 0;
   cursor: pointer;
+  transition: opacity .2s;
 }
-#ambient[hidden] { display: none; }
-#ambient:not(.muted) { opacity: .75; }
-#ambient:hover, #ambient:focus-visible { opacity: 1; }
-#ambient:focus-visible { outline: 1px solid var(--bar); outline-offset: 2px; border-radius: 4px; }
+#corner > [hidden] { display: none; }
+#corner > :hover, #corner > :focus-visible { opacity: 1; }
+#corner > :focus-visible { outline: 1px solid var(--bar); outline-offset: 1px; }
+#corner > button:disabled { cursor: progress; }
+/* открытка рисуется — тихо пульсирует; не вышло — короткая красная вспышка */
+#postcard.busy { opacity: .9; animation: corner-busy 1s ease-in-out infinite; }
+#corner > .fail { color: var(--bar-low); opacity: 1; }
+@keyframes corner-busy { 50% { opacity: .35; } }
+#ambient:not(.muted) { opacity: .85; }
 #ambient.muted .ic-on, #ambient:not(.muted) .ic-off { display: none; }
+
+/* ---------- список дел: левый верхний угол (под гирляндой — ниже, как часы) ---------- */
+body.newyear .todo-panel { top: 62px; }
+
+/* ---------- гости и мини-игра: слои поверх пруда ---------- */
+/* гости не мешают кликам по пруду, кроме своих кнопок (плашка «×») */
+#visit { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+#visit button, #visit a, #visit [role="button"] { pointer-events: auto; }
+#visit:empty { display: none; }
+#game { position: fixed; inset: 0; z-index: 10; }
+#game:empty { display: none; }
+
+/* ---------- меньше движения (prefers-reduced-motion или ?reduced=1): переходы мгновенные ---------- */
+body.reduced *, body.reduced *::before, body.reduced *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+}

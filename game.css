@@ -1,0 +1,184 @@
+/* Мини-игра «Мухобойка»: полноэкранный оверлей поверх новой вкладки. */
+.fg-overlay {
+  --fg-ink: #1d2616;
+  --fg-muted: rgba(29, 38, 22, .6);
+  --fg-card: rgba(250, 252, 245, .94);
+  --fg-line: rgba(29, 38, 22, .14);
+  --fg-accent: #5f7f40;
+  --fg-on-accent: #fff;
+  --fg-hot: #c0392b;
+  --fg-gold: #c99a2e;
+  --fg-veil-top: rgba(220, 235, 224, .55);
+  --fg-veil-bottom: rgba(156, 194, 178, .7);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  font: 14px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg-ink);
+  background: linear-gradient(var(--fg-veil-top), var(--fg-veil-bottom));
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  outline: none;
+  animation: fg-in .25s ease-out;
+}
+@media (prefers-color-scheme: dark) {
+  .fg-overlay {
+    --fg-ink: #e3e8d6;
+    --fg-muted: rgba(227, 232, 214, .6);
+    --fg-card: rgba(18, 30, 33, .94);
+    --fg-line: rgba(227, 232, 214, .16);
+    --fg-accent: #8fae68;
+    --fg-on-accent: #10180c;
+    --fg-hot: #e0705f;
+    --fg-gold: #e6c25a;
+    --fg-veil-top: rgba(8, 16, 22, .6);
+    --fg-veil-bottom: rgba(18, 38, 42, .78);
+  }
+}
+@keyframes fg-in { from { opacity: 0; } to { opacity: 1; } }
+
+.fg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---- HUD ---- */
+.fg-hud {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--fg-card);
+  border: 1px solid var(--fg-line);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.fg-score { display: flex; align-items: baseline; gap: 8px; min-width: 96px; }
+.fg-score b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.fg-score span, .fg-time span { color: var(--fg-muted); font-size: 12px; }
+.fg-time { display: flex; align-items: center; gap: 8px; }
+.fg-time b { font-variant-numeric: tabular-nums; font-size: 16px; min-width: 2.2em; text-align: right; }
+.fg-bar { width: 150px; height: 8px; border-radius: 99px; background: var(--fg-line); overflow: hidden; }
+.fg-bar i { display: block; height: 100%; width: 100%; background: var(--fg-accent); border-radius: inherit; }
+.fg-hud.fg-hurry .fg-bar i { background: var(--fg-hot); }
+.fg-hud.fg-hurry .fg-time b { color: var(--fg-hot); }
+.fg-combo {
+  min-width: 88px;
+  font-weight: 700;
+  color: var(--fg-gold);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.fg-combo.on { opacity: 1; }
+.fg-combo.bump { animation: fg-bump .25s ease-out; }
+@keyframes fg-bump { 40% { transform: scale(1.25); } }
+
+.fg-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--fg-line);
+  background: var(--fg-card);
+  color: var(--fg-ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.fg-close:hover { border-color: var(--fg-muted); }
+.fg-close:focus-visible, .fg-result button:focus-visible { outline: 2px solid var(--fg-accent); outline-offset: 2px; }
+
+/* подсказка и отсчёт */
+.fg-hint {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  color: var(--fg-muted);
+  font-size: 13px;
+  pointer-events: none;
+  transition: opacity .4s;
+  white-space: nowrap;
+}
+.fg-hint.off { opacity: 0; }
+.fg-count {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font-size: 96px;
+  font-weight: 800;
+  color: var(--fg-ink);
+  text-shadow: 0 4px 24px rgba(0, 0, 0, .15);
+  pointer-events: none;
+}
+.fg-count.tick { animation: fg-tick .6s ease-out; }
+@keyframes fg-tick { from { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } 30% { opacity: 1; } }
+
+/* ---- результат ---- */
+.fg-result {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(380px, calc(100vw - 40px));
+  padding: 26px 26px 22px;
+  border-radius: 22px;
+  background: var(--fg-card);
+  border: 1px solid var(--fg-line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .22);
+  text-align: center;
+  cursor: default;
+  animation: fg-pop .3s ease-out;
+}
+.fg-result[hidden] { display: none; }
+@keyframes fg-pop { from { transform: translate(-50%, -46%) scale(.94); opacity: 0; } }
+.fg-result h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; }
+.fg-big { font-size: 64px; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.fg-big-label { color: var(--fg-muted); font-size: 12px; margin-bottom: 10px; }
+.fg-record {
+  display: inline-block;
+  margin: 2px 0 10px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--fg-gold);
+  color: #2a1f05;
+  font-weight: 700;
+  font-size: 13px;
+}
+.fg-record[hidden] { display: none; }
+.fg-best { font-weight: 600; margin-bottom: 4px; }
+.fg-stats { color: var(--fg-muted); font-size: 12.5px; margin-bottom: 18px; }
+.fg-buttons { display: flex; gap: 10px; justify-content: center; }
+.fg-result button {
+  flex: 1;
+  max-width: 150px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--fg-line);
+  background: transparent;
+  color: var(--fg-ink);
+  font: 600 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.fg-result button.primary { background: var(--fg-accent); border-color: transparent; color: var(--fg-on-accent); }
+.fg-result button:hover { filter: brightness(1.06); }
+
+/* меньше движения: без всплытий и пульсаций */
+.fg-overlay.fg-rm, .fg-overlay.fg-rm .fg-result, .fg-overlay.fg-rm .fg-count.tick, .fg-overlay.fg-rm .fg-combo.bump { animation: none; }
+.fg-overlay.fg-rm .fg-hint, .fg-overlay.fg-rm .fg-combo { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fg-overlay, .fg-result, .fg-count.tick, .fg-combo.bump { animation: none; }
+  .fg-hint, .fg-combo { transition: none; }
+}

@@ -1,0 +1,192 @@
+/* Список дел: левый верхний угол новой вкладки (справа сверху — часы и гирлянда).
+   Цвета — свои переменные с запасом на случай, если страница не задала --ink/--bar. */
+.todo-panel {
+  --td-ink: var(--ink, #1d2616);
+  --td-muted: var(--muted, rgba(29, 38, 22, .55));
+  --td-accent: var(--bar, #5f7f40);
+  --td-warn: var(--bar-low, #c0392b);
+  --td-card: rgba(250, 252, 245, .78);
+  --td-pill: rgba(250, 252, 245, .42);
+  --td-line: rgba(29, 38, 22, .14);
+  --td-hover: rgba(29, 38, 22, .06);
+  --td-on-accent: #fff;
+  position: fixed;
+  top: 18px; left: 20px;
+  z-index: 4;
+  color: var(--td-ink);
+  font: 13px/1.35 system-ui, sans-serif;
+  user-select: none;
+}
+@media (prefers-color-scheme: dark) {
+  .todo-panel {
+    --td-card: rgba(16, 28, 30, .78);
+    --td-pill: rgba(16, 28, 30, .4);
+    --td-line: rgba(227, 232, 214, .14);
+    --td-hover: rgba(227, 232, 214, .07);
+    --td-on-accent: #10180c;
+  }
+}
+.todo-panel [hidden] { display: none !important; }
+.todo-panel button { font: inherit; color: inherit; }
+.todo-panel :focus { outline: none; }
+.todo-panel :focus-visible { outline: 2px solid var(--td-accent); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- свёрнуто: «3 из 5» ---------- */
+.todo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 9px;
+  border: 1px solid var(--td-line);
+  border-radius: 999px;
+  background: var(--td-pill);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--td-muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: .8;
+  transition: opacity .2s, color .2s;
+}
+.todo-pill:hover, .todo-pill:focus-visible { opacity: 1; color: var(--td-ink); }
+.todo-pill:focus-visible { border-radius: 999px; }
+.todo-pill.all-done { color: var(--td-accent); opacity: 1; }
+
+/* ---------- раскрыто ---------- */
+.todo-box {
+  width: min(300px, calc(100vw - 40px));
+  max-height: min(62vh, 520px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--td-line);
+  border-radius: 12px;
+  background: var(--td-card);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .14);
+  transform-origin: top left;
+  animation: todo-in .16s ease-out;
+}
+@keyframes todo-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+
+.todo-head { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+.todo-title { margin: 0; font-size: 13px; font-weight: 600; }
+.todo-count { color: var(--td-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.todo-close {
+  margin-left: auto;
+  padding: 2px;
+  border: 0;
+  background: none;
+  line-height: 0;
+  color: var(--td-muted);
+  cursor: pointer;
+}
+.todo-close:hover { color: var(--td-ink); }
+
+.todo-input, .todo-edit {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  color: var(--td-ink);
+  background: transparent;
+  border: 1px solid var(--td-line);
+  border-radius: 7px;
+  padding: 5px 8px;
+  user-select: text;
+}
+.todo-input::placeholder { color: var(--td-muted); }
+.todo-input:focus, .todo-edit:focus { outline: 2px solid var(--td-accent); outline-offset: -1px; border-color: transparent; }
+.todo-input:disabled { opacity: .6; }
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 4px 4px 4px 2px;
+  border-radius: 7px;
+}
+.todo-item:hover, .todo-item:focus-within { background: var(--td-hover); }
+.todo-check {
+  flex: none;
+  width: 15px; height: 15px;
+  margin: 2px 0 0 2px;
+  accent-color: var(--td-accent);
+  cursor: pointer;
+}
+.todo-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.todo-text { overflow-wrap: anywhere; cursor: text; border-radius: 4px; }
+.todo-item.done .todo-text { color: var(--td-muted); text-decoration: line-through; cursor: default; }
+.todo-item.editing .todo-edit { flex: 1; padding: 1px 6px; }
+.todo-item.gone { opacity: .35; }
+
+/* задача висит 7+ дней: лягушка тихонько вздыхает, без укора */
+.todo-stale {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--td-muted);
+}
+.todo-stale svg { opacity: .8; }
+
+.todo-btn {
+  flex: none;
+  padding: 2px;
+  border: 0;
+  background: none;
+  line-height: 0;
+  color: var(--td-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+}
+/* иконки видны на наведении/фокусе строки; без мыши — всегда */
+.todo-item:hover .todo-btn, .todo-item:focus-within .todo-btn, .todo-btn:focus-visible, .todo-btn.active { opacity: 1; }
+@media (hover: none) { .todo-btn { opacity: 1; } }
+.todo-btn:hover { color: var(--td-ink); }
+.todo-focus.active { color: var(--td-accent); cursor: default; }
+.todo-del:hover { color: var(--td-warn); }
+
+.todo-confirm { display: inline-flex; align-items: center; gap: 5px; flex: none; margin-left: auto; }
+.todo-item.confirming .todo-text { flex: 1; min-width: 0; }
+.todo-ask { color: var(--td-warn); font-size: 12px; }
+.todo-yes, .todo-no {
+  padding: 1px 8px;
+  border: 1px solid var(--td-accent);
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+.todo-yes { background: var(--td-warn); border-color: var(--td-warn); color: #fff !important; }
+
+.todo-empty { margin: 2px 4px; color: var(--td-muted); font-size: 12px; }
+.todo-hint {
+  margin: 0 4px;
+  min-height: 0;
+  color: var(--td-muted);
+  font-size: 11px;
+  font-style: italic;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.todo-hint.on { opacity: 1; }
+.todo-hint:empty { display: none; }
+
+/* меньше движения: раскрытие и подсказки — мгновенно */
+.todo-panel.reduced *, .todo-panel.reduced { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .todo-panel, .todo-panel * { animation: none !important; transition: none !important; }
+}

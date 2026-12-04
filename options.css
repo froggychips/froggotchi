@@ -56,3 +56,9 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .vol input[type="range"] { width: 160px; accent-color: var(--accent); }
 .vol output { min-width: 3ch; color: var(--muted); font-variant-numeric: tabular-nums; }
 .vol:has(input:disabled) label, .vol:has(input:disabled) output { opacity: .5; }
+
+/* в гости: два шага — пригласить и принять */
+h3 { font-size: 13px; margin: 14px 0 6px; }
+.code-box { margin-top: 8px; }
+.code-box textarea { margin-bottom: 6px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.code-box .actions small { flex: 1; min-width: 180px; }

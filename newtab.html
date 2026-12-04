@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Tab</title>
 <link rel="stylesheet" href="newtab.css">
+<link rel="stylesheet" href="todo-panel.css">
 </head>
 <body class="pending">
   <!-- сцена: вода с кувшинкой, лягушка, поверх — мухи и всплывающие «+» -->
@@ -40,12 +41,26 @@
     <div class="s-code row"><button id="gift-copy" class="primary" data-i18n="gift_copy"></button><button id="gift-download" data-i18n="gift_download"></button><button id="gift-done" data-i18n="gift_done"></button></div>
     <p id="gift-error" class="s-confirm" hidden></p>
   </div>
-  <!-- фон пруда: видна, пока в настройках выбран фон; перечёркнутый динамик — заглушено (клавиша M) -->
-  <button id="ambient" type="button" class="muted" aria-pressed="false" hidden>
-    <svg class="ic-on" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <svg class="ic-off" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-  </button>
-  <a id="settings" href="#" data-i18n-title="newtab_settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+  <!-- угловой ряд справа внизу: открытка, мухобойка, фон пруда (виден, пока в настройках выбран фон;
+       перечёркнутый динамик — заглушено, клавиша M), шестерёнка настроек -->
+  <nav id="corner">
+    <button id="postcard" type="button" data-i18n-title="newtab_postcard">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 16l4.2-4.4 3 3 2.3-2.2 3.5 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16.3" cy="9.4" r="1.5" fill="currentColor"/></svg>
+    </button>
+    <button id="fly-game" type="button" data-i18n-title="newtab_game">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="3" width="10" height="10" rx="1.6" transform="rotate(-35 8.5 8)" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.4 6.6l4.2 2.9M5.2 8.9l4.2 2.9M7.9 4.5l4.2 2.9" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><path d="M11.6 12.6l7.4 7.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <button id="ambient" type="button" class="muted" aria-pressed="false" hidden>
+      <svg class="ic-on" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="ic-off" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <a id="settings" href="#" data-i18n-title="newtab_settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></a>
+  </nav>
+
+  <!-- список дел (todo-panel.js), гости (pondvisit.js), «Мухобойка» (game.js) — модули монтируются сюда -->
+  <div id="todos"></div>
+  <div id="visit"></div>
+  <div id="game"></div>
 
   <!-- лягушка выключена в настройках и вернуть стандартную вкладку не вышло -->
   <div id="off" hidden><a href="#" data-i18n="newtab_enable_back"></a></div>

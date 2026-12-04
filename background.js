@@ -1,11 +1,14 @@
 import {
   newState, advance, actions, needsAttention, isNight, inFocus, nightCheck, isZombie, markSleep, importState,
-  familyTick, giftFroglet, acceptGift, decodeGift,
+  familyTick, giftFroglet, acceptGift, decodeGift, todosTick, badgesTick,
 } from './state.js';
 import { drawFrog, faceFor } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
-const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift', 'rename'];
+const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift', 'rename',
+  'addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge'];
+// v0.6: действия с параметрами — получают сообщение целиком, ответ — новое состояние
+const WITH_ARGS = ['addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge'];
 
 // Все записи состояния идут через эту очередь, чтобы закрытие вкладки
 // и клик в попапе не затёрли друг друга.
@@ -22,7 +25,11 @@ function update(fn) {
     s = nightCheck(s, now);
     // семья: пропущенные события (икра, вылупление, уход лягушат) — по меткам времени
     s = familyTick(s, now);
+    // дела: сделанные вчера — убрать, кончился фокус — забыть задачу
+    s = todosTick(s, now);
     s = (await fn(s)) ?? s;
+    // достижения: учёт ночей/утр и новые значки (после действия — оно тоже считается)
+    s = badgesTick(s, now);
     await chrome.storage.local.set({ state: s });
     await syncFocusAlarms(s);
     await render(s);
@@ -54,10 +61,12 @@ async function eatZombies(s, out) {
 
 // Будильники фокуса: 'focus-end' — на конец, 'focus-tick' — раз в минуту для бейджа.
 // Живут только пока идёт фокус.
+// Не трогаем будильники без нужды: чистим только существующие, создаём только недостающие/сдвинувшиеся.
+const clearIfSet = async (name) => { if (await chrome.alarms.get(name)) await chrome.alarms.clear(name); };
 async function syncFocusAlarms(s) {
   const now = Date.now();
   if (!inFocus(s, now)) {
-    await Promise.all(['focus-end', 'focus-tick', 'reproach-end'].map((n) => chrome.alarms.clear(n)));
+    await Promise.all(['focus-end', 'focus-tick', 'reproach-end'].map(clearIfSet));
     return;
   }
   const end = await chrome.alarms.get('focus-end');
@@ -80,8 +89,40 @@ function iconData(face, size) {
   return ctx.getImageData(0, 0, size, size);
 }
 
-const setFace = (face) =>
-  chrome.action.setIcon({ imageData: { 16: iconData(face, 16), 32: iconData(face, 32) } });
+// Экономия батареи: иконку перерисовываем, только если лицо изменилось заметно.
+// Плавные параметры квантуем (на 16/32 px разница в 0.02 не видна) — рисуем то же, что в ключе.
+const QUANT = 50;
+function quantFace(face) {
+  const q = {};
+  for (const [k, v] of Object.entries(face)) q[k] = typeof v === 'number' ? Math.round(v * QUANT) / QUANT : v;
+  return q;
+}
+let faceKey = null;
+async function setFace(face) {
+  const q = quantFace(face);
+  const key = JSON.stringify(q);
+  if (key === faceKey) return;
+  faceKey = key;
+  try {
+    await chrome.action.setIcon({ imageData: { 16: iconData(q, 16), 32: iconData(q, 32) } });
+  } catch (e) {
+    faceKey = null;   // не вышло — в следующий раз попробуем снова
+    throw e;
+  }
+}
+let badgeKey = null;
+async function setBadge(text, color) {
+  const key = `${text}|${color}`;
+  if (key === badgeKey) return;
+  badgeKey = key;
+  try {
+    await chrome.action.setBadgeText({ text });
+    await chrome.action.setBadgeBackgroundColor({ color });
+  } catch (e) {
+    badgeKey = null;
+    throw e;
+  }
+}
 
 // Иконку рисует либо render, либо анимация языка — не оба сразу.
 let latest = null;      // последнее записанное состояние
@@ -102,8 +143,7 @@ async function render(s) {
   } else if (needsAttention(s)) {
     text = '!';
   }
-  await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color });
+  await setBadge(text, color);
 }
 
 const TONGUE_FRAMES = 8;
@@ -127,12 +167,17 @@ async function tongue() {
   }
 }
 
+// 'tick' раз в 5 минут — пересоздаём, только если его нет (или период другой)
+async function ensureTick() {
+  const a = await chrome.alarms.get('tick');
+  if (a?.periodInMinutes !== 5) chrome.alarms.create('tick', { periodInMinutes: 5 });
+}
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create('tick', { periodInMinutes: 5 });
+  ensureTick();
   chrome.idle.setDetectionInterval(15 * 60);
   update(countTabs);
 });
-chrome.runtime.onStartup.addListener(() => update(countTabs));
+chrome.runtime.onStartup.addListener(() => { ensureTick(); update(countTabs); });
 // tick, focus-end, focus-tick, reproach-end: всё нужное делает update
 // (завершение фокуса — внутри advance, бейдж и лицо — в render)
 chrome.alarms.onAlarm.addListener(() => update(countTabs));
@@ -193,6 +238,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       reply(s);
       if (out.n > 0) tongue(); // одна анимация на всю пачку
     });
+    return true;
+  }
+  if (WITH_ARGS.includes(type)) {
+    update((s) => actions[type](s, msg)).then(reply, () => reply({ error: 'failed' }));
     return true;
   }
   if (type === 'rename') {

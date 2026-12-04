@@ -50,6 +50,11 @@ let season = { season: null, holiday: null };
 
 const inFocus = (s) => (s?.focusUntil ?? 0) > Date.now();
 
+// меньше движения: погода замирает, лягушка не «дышит», кадров реже; следим на лету
+const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion = motionQuery.matches;
+motionQuery.addEventListener?.('change', (e) => { reducedMotion = e.matches; });
+
 function show(s) {
   state = s;
   for (const k of ['satiety', 'mood', 'energy']) $(k).value = s[k];
@@ -68,6 +73,8 @@ function show(s) {
   showCosmetic(s);
   showFamily(s);
   showFocus(s);
+  showTodos(s);
+  showBadgeToast(s);
   showZombies(s);
   if (!$('diary').hidden) showDiary(s);
 }
@@ -223,13 +230,197 @@ function showFocus(s) {
   const on = left > 0;
   $('startFocus').hidden = on;
   $('focusRun').hidden = !on;
+  showFocusTask(s, on);
   if (!on) return;
   const sec = Math.ceil(left / 1000);
   $('focusTimer').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-// таймер фокуса и конец укора/фокуса без новых сообщений
-setInterval(() => state && show(state), 1000);
+// над чем сидим: s.focusTask ставит 'focusTodo' (задача из списка дел)
+function showFocusTask(s, on) {
+  const task = on && typeof s.focusTask === 'string' ? s.focusTask.trim() : '';
+  const el = $('focusTask');
+  el.hidden = !task;
+  if (!task) return;
+  if (el.dataset.task === task) return;
+  el.dataset.task = task;
+  const b = document.createElement('b');
+  b.textContent = task;
+  el.replaceChildren(`${t('popup_focus_task')} `, b);
+  el.title = task;
+}
+
+// ---- дела: только счётчик «Дела: 3 из 5», сам список — на новой вкладке ----
+
+function todosCount(s) {
+  const now = Date.now();
+  if (typeof stateMod.todosSummary === 'function') {
+    try { return stateMod.todosSummary(s, now); } catch { /* ниже — запасной подсчёт */ }
+  }
+  if (!Array.isArray(s.todos)) return null;
+  const today = new Date(now).toDateString();
+  const open = s.todos.filter((x) => x && !x.doneAt).length;
+  const doneToday = s.todos.filter((x) => x?.doneAt && new Date(x.doneAt).toDateString() === today).length;
+  return { open, doneToday, total: open + doneToday };
+}
+
+let todosKey = '';
+function showTodos(s) {
+  const sum = todosCount(s);
+  const btn = $('todos');
+  const key = sum ? `${sum.doneToday}/${sum.total}` : '';
+  if (key === todosKey) return;
+  todosKey = key;
+  btn.hidden = !sum;
+  if (!sum) return;
+  const text = document.createElement('span');
+  const bar = document.createElement('span');
+  bar.className = 'todos-bar';
+  const fill = document.createElement('i');
+  const arrow = document.createElement('span');
+  arrow.className = 'todos-arrow';
+  arrow.textContent = '\u2192';
+  if (sum.total > 0) {
+    text.textContent = sum.open ? t('popup_todos', [String(sum.doneToday), String(sum.total)]) : t('popup_todos_all_done', [String(sum.total)]);
+    fill.style.width = `${Math.round((sum.doneToday / sum.total) * 100)}%`;
+    bar.append(fill);
+    btn.replaceChildren(text, bar, arrow);
+  } else {
+    text.textContent = t('popup_todos_empty');
+    btn.replaceChildren(text, arrow);
+  }
+}
+
+$('todos').onclick = () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
+  window.close();
+};
+
+// ---- новый значок: тост, клик — в альбом; фону сообщаем 'seenBadge' сразу ----
+
+// иконки: эмодзи из ACHIEVEMENTS (если есть), иначе своя таблица; круг — цвет по номеру
+const BADGE_ICON = {
+  eaten_100: '\u{1F374}', eaten_1000: '\u{1F3C6}', flies_100: '\u{1FAB0}', focus_10: '\u{1F3AF}',
+  focus_week: '\u{1F9D8}', night_owl: '\u{1F989}', early_bird: '\u{1F426}', partner: '\u{1F49E}',
+  gifted_3: '\u{1F381}', released_10: '\u{1F30A}', todos_50: '\u2705', all_done_7: '\u{1FAB7}',
+  fly_record_30: '\u26A1', birthday: '\u{1F382}', zombie_slayer: '\u{1F9DF}', names: '\u{1F3F7}\uFE0F',
+};
+const BADGE_HUES = [95, 35, 200, 330, 160, 270, 15, 55];
+function badgeInfo(key) {
+  const list = Array.isArray(stateMod.ACHIEVEMENTS) ? stateMod.ACHIEVEMENTS : [];
+  const i = Math.max(0, list.findIndex((a) => a?.key === key));
+  const a = list[i] ?? {};
+  const icon = (typeof a.icon === 'string' && a.icon) || (typeof a.emoji === 'string' && a.emoji) || BADGE_ICON[key] || '\u{1F3C5}';
+  const name = chrome.i18n.getMessage(`album_badges_name_${key}`) || key.replace(/_/g, ' ');
+  return { icon, name, hue: BADGE_HUES[i % BADGE_HUES.length] };
+}
+
+let toastKey = null;
+let toastTimer = 0;
+function showBadgeToast(s) {
+  const key = typeof s.newBadge === 'string' && s.newBadge ? s.newBadge : null;
+  if (!key || key === toastKey) return;
+  toastKey = key;
+  const info = badgeInfo(key);
+  $('toastIcon').textContent = info.icon;
+  $('toastIcon').style.background = `hsl(${info.hue} 55% 78%)`;
+  $('toastName').textContent = info.name;
+  const toast = $('toast');
+  toast.title = t('popup_badge_open');
+  toast.classList.remove('out');
+  toast.hidden = false;
+  if (!reducedMotion) sound('pet');
+  // увидели — значит, показан; повторно не всплывёт
+  chrome.runtime.sendMessage({ type: 'seenBadge', key }).catch(() => {});
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 6000);
+}
+function hideToast() {
+  clearTimeout(toastTimer);
+  const toast = $('toast');
+  if (toast.hidden) return;
+  if (reducedMotion) { toast.hidden = true; return; }
+  toast.classList.add('out');
+  toastTimer = setTimeout(() => { toast.hidden = true; toast.classList.remove('out'); }, 300);
+}
+$('toast').onclick = () => {
+  chrome.tabs.create({ url: `${chrome.runtime.getURL('album.html')}#badges` });
+  window.close();
+};
+
+// ---- меню «…»: открытка и приглашение в гости ----
+
+const moreMsg = (key, err = false) => {
+  const el = $('moreMsg');
+  el.textContent = key ? t(key) : '';
+  el.classList.toggle('err', err);
+  el.hidden = !key;
+};
+
+$('moreBtn').onclick = () => {
+  const open = $('more').hidden;
+  $('more').hidden = !open;
+  $('moreBtn').setAttribute('aria-expanded', String(open));
+  if (!open) { $('inviteBox').hidden = true; moreMsg(null); }
+};
+
+const ymd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+$('postcard').onclick = async () => {
+  if (!state) return;
+  const btn = $('postcard');
+  btn.disabled = true;
+  moreMsg('popup_postcard_wait');
+  try {
+    const { makePostcard } = await import('./postcard.js');
+    const theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const blob = await makePostcard(state, { lang, theme, season: seasonFor(Date.now(), state), t });
+    if (!(blob instanceof Blob)) throw new Error('no blob');
+    download(blob, `froggotchi-postcard-${ymd()}.png`);
+    moreMsg('popup_postcard_done');
+  } catch {
+    moreMsg('popup_postcard_failed', true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$('invite').onclick = () => {
+  if (!state) return;
+  let code = '';
+  try { code = typeof stateMod.encodeVisit === 'function' ? stateMod.encodeVisit(state, Date.now(), lang) : ''; } catch { code = ''; }
+  if (!code) { $('inviteBox').hidden = true; moreMsg('popup_invite_failed', true); return; }
+  $('inviteCode').value = code;
+  $('inviteBox').hidden = false;
+  moreMsg('popup_invite_about');
+  $('inviteCode').select();
+};
+$('inviteCode').onfocus = () => $('inviteCode').select();
+$('inviteCopy').onclick = async () => {
+  const code = $('inviteCode').value;
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch {
+    $('inviteCode').select();
+    document.execCommand?.('copy');
+  }
+  moreMsg('popup_invite_copied');
+};
+
+// таймер фокуса и конец укора/фокуса без новых сообщений — раз в секунду из цикла кадров,
+// без отдельного setInterval (попап живёт, только пока открыт)
+let lastShow = 0;
 
 async function send(type) {
   const s = await chrome.runtime.sendMessage({ type });
@@ -334,11 +525,17 @@ canvas.onmouseleave = () => { lookTarget = 0; };
 
 let lastFrame = performance.now();
 function frame(now) {
+  requestAnimationFrame(frame);
+  if (state && now - lastShow >= 1000) { lastShow = now; show(state); }
+  // меньше движения: ~4 кадра в секунду, пока ничего не происходит
+  const busy = now < eatingUntil || hearts.length || (reaction && now - reaction.at < 1200);
+  if (reducedMotion && !busy && now - lastFrame < 250) return;
   const dt = Math.min(100, now - lastFrame);
   lastFrame = now;
   if (state) {
     const face = faceFor(state, Date.now());
     animateFace(face, state, now); // дыхание, моргание, зевки — общие с newtab
+    if (reducedMotion) face.breath = 0;
     look += (lookTarget - look) * 0.15;
     face.look = look;
     if (now < eatingUntil) {
@@ -348,9 +545,8 @@ function frame(now) {
     drawFrog(ctx, canvas.width, face);
     if (state.asleep) drawZ(now);
     drawHearts(now);
-    drawWeather(now, dt);
+    drawWeather(reducedMotion ? 0 : now, dt);
   }
-  requestAnimationFrame(frame);
 }
 
 function applyReaction(face, now) {

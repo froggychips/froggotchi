@@ -28,3 +28,35 @@ h1 { font-size: 22px; margin: 0 0 2px; }
 .empty { margin: 60px auto 0; max-width: 360px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .empty canvas { width: 96px; height: 96px; opacity: .85; }
 .empty p { margin: 8px 0 0; color: var(--ink); font-size: 15px; }
+
+/* значки: полученные — цветные с датой, остальные — серые с подсказкой */
+.badges { margin-top: 36px; }
+.badges-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.badges h2 { font-size: 18px; margin: 0; }
+.badge-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.bdg {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+  padding: 12px 8px 10px; border-radius: 14px; background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--muted) 30%, transparent);
+}
+.bdg .medal {
+  position: relative; width: 54px; height: 54px; margin-bottom: 6px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 26px; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, hsl(var(--h) 80% 88%), hsl(var(--h) 55% 66%) 70%);
+  box-shadow: inset 0 0 0 3px hsl(var(--h) 45% 50% / .55), 0 2px 0 hsl(var(--h) 40% 40% / .35);
+}
+.bdg .medal::after { /* блик */
+  content: ""; position: absolute; top: 7px; left: 12px; width: 14px; height: 7px; border-radius: 50%;
+  background: rgba(255, 255, 255, .55); transform: rotate(-25deg);
+}
+.bdg h3 { margin: 0; font-size: 13.5px; line-height: 1.25; }
+.bdg .when, .bdg .how { margin: 0; font-size: 11.5px; line-height: 1.3; color: var(--muted); }
+.bdg .when { color: var(--accent); font-weight: 600; }
+.bdg.locked { border-style: dashed; background: transparent; }
+.bdg.locked .medal { filter: grayscale(1); opacity: .38; box-shadow: inset 0 0 0 3px rgba(0,0,0,.12); }
+.bdg.locked .medal::after { display: none; }
+.bdg.locked h3 { color: var(--muted); }
+.bdg.fresh { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.bdg .prog { width: 70%; height: 4px; margin-top: 6px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--muted) 22%, transparent); }
+.bdg .prog i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
+.bdg .prog-n { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }

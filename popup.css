@@ -125,3 +125,70 @@ button.frog-name:hover::after, button.frog-name:focus-visible::after { opacity: 
 }
 @media (prefers-color-scheme: dark) { .name-input { background: rgba(0,0,0,.25); } }
 .frog-name[hidden], .name-input[hidden] { display: none; }
+
+/* фокус на задаче: одна строка под таймером */
+.focus-task {
+  width: 100%; margin: 4px 0 0; box-sizing: border-box; padding: 0 4px;
+  font-size: 11px; color: var(--muted); text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.focus-task b { color: var(--ink); font-weight: 600; }
+.focus-task[hidden], .todos[hidden] { display: none; }
+
+/* счётчик дел: тихая строка-ссылка на новую вкладку */
+button.todos {
+  flex: none; width: 100%; margin-top: 6px; padding: 4px 8px;
+  border: 1.5px dashed color-mix(in srgb, var(--muted) 60%, transparent); border-radius: 8px;
+  font-size: 12px; font-weight: 400; color: var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+button.todos:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); border-color: var(--accent); }
+.todos .todos-bar { flex: none; width: 42px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 30%, transparent); overflow: hidden; }
+.todos .todos-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.todos .todos-arrow { color: var(--muted); }
+
+/* футер: ссылки в строку + меню «…» */
+.foot-links { display: flex; align-items: center; justify-content: center; gap: 4px; }
+button.more-btn { padding: 0 6px; font-size: 14px; line-height: 1; text-decoration: none; letter-spacing: 1px; }
+button.more-btn[aria-expanded="true"] { color: var(--ink); }
+.more { width: 100%; margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.more[hidden], .invite-box[hidden], .more-msg[hidden], .toast[hidden] { display: none; }
+.more-row { display: flex; gap: 6px; }
+button.small { padding: 4px 6px; border-width: 1.5px; border-radius: 8px; font-size: 11.5px; }
+.invite-box { display: flex; gap: 6px; align-items: stretch; }
+.invite-box textarea {
+  flex: 1; min-width: 0; box-sizing: border-box; resize: none; padding: 4px 6px;
+  font: 10px/1.3 ui-monospace, Menlo, monospace; color: var(--ink); word-break: break-all;
+  background: color-mix(in srgb, var(--bg) 70%, #fff); border: 1.5px solid var(--muted); border-radius: 8px;
+}
+@media (prefers-color-scheme: dark) { .invite-box textarea { background: rgba(0,0,0,.25); } }
+.invite-box button { flex: none; }
+.more-msg { margin: 0; font-size: 11px; color: var(--accent); }
+.more-msg.err { color: #b04a4a; }
+@media (prefers-color-scheme: dark) { .more-msg.err { color: #e59494; } }
+
+/* тост нового значка: поверх сцены, клик — в альбом */
+button.toast {
+  position: absolute; top: 34px; left: 12px; right: 12px; z-index: 2;
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px;
+  border: 1.5px solid var(--accent); border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 88%, var(--accent));
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  font-weight: 400; text-align: left;
+  animation: toast-in .35s cubic-bezier(.2,.9,.3,1.3) both;
+}
+button.toast:hover:not(:disabled) { background: color-mix(in srgb, var(--bg) 75%, var(--accent)); color: var(--ink); }
+button.toast.out { animation: toast-out .3s ease-in both; }
+.toast-icon {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 16px; line-height: 1; box-shadow: inset 0 0 0 2px rgba(0,0,0,.12);
+}
+.toast-text { display: flex; flex-direction: column; min-width: 0; font-size: 11px; line-height: 1.25; }
+.toast-text b { font-size: 10px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); }
+#toastName { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  button.toast, button.toast.out { animation: none; }
+  button.frog-name::after { transition: none; }
+}

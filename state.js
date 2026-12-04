@@ -2,7 +2,7 @@
 // и при каждом обращении пересчитываем, сколько «прожито» с прошлого раза.
 // Так устроен MV3 (service worker засыпает), и так же работал оригинальный тамагочи.
 
-import { stageFor, PALETTES, seasonFor } from './frog.js';
+import { stageFor, PALETTES, seasonFor, COSMETICS } from './frog.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -63,8 +63,29 @@ export function newState(now = Date.now()) {
     zombies: 0, log: {},
     name: '',          // '' — UI показывает «Лягушка»/«Frog» из локали
     family: newFamily(),
+    // v0.6
+    todos: [],          // [{ id, text, createdAt, doneAt, rewarded }]
+    todosRewarded: 0,   // всего награждённых задач (идёт в декор наравне с focusDone)
+    bloomDay: null,     // 'YYYY-MM-DD' — день, когда закрыты все дела (кувшинка)
+    focusTask: null,    // над какой задачей идёт фокус
+    flyBest: 0,         // рекорд «Мухобойки»
+    badges: {},         // { [key]: ms } — достижения, не снимаются
+    newBadge: null,     // ключ последнего нового достижения, пока UI не покажет
+    stats: newStats(),  // накопительные счётчики для достижений
   };
 }
+
+// Накопительные счётчики (дневник хранит только 14 дней).
+export function newStats() {
+  return {
+    flies: 0, zombiesEaten: 0, todosDone: 0, allDoneDays: 0,
+    owlNights: 0, owlLast: null,     // ночи, когда не спала после 02:00
+    earlyDays: 0, earlyLast: null,   // утра, когда её трогали в 05:00–07:59
+  };
+}
+const STAT_COUNTERS = ['flies', 'zombiesEaten', 'todosDone', 'allDoneDays', 'owlNights', 'earlyDays'];
+const statsOf = (s) => ({ ...newStats(), ...(s?.stats && typeof s.stats === 'object' ? s.stats : {}) });
+const addStat = (s, k, n = 1) => { const st = statsOf(s); return { ...s, stats: { ...st, [k]: Math.max(0, (st[k] || 0) + n) } }; };
 
 // ---- Вкладки-зомби: не открывали 3 дня. lastAccessed отдаётся без разрешения "tabs" (Chrome 121+).
 export const ZOMBIE_AGE = 3 * 24 * HOUR;
@@ -83,6 +104,11 @@ function dayKey(now, back = 0) {
 }
 const emptyDay = () => ({ eaten: 0, flies: 0, focus: 0, petted: 0, released: 0, gifted: 0, sleptAt: null });
 const DAY_COUNTERS = ['eaten', 'flies', 'focus', 'petted', 'released', 'gifted'];
+// v0.6, необязательные (появляются в записи дня при первом использовании):
+// todos — выполнено задач; todoRewards — из них награждено (лимит в день);
+// games — сыграно в «Мухобойку»; flyRecord — лучший счёт дня.
+const DAY_EXTRA = ['todos', 'todoRewards', 'games', 'flyRecord'];
+const inc = (e, f, n = 1) => { e[f] = Math.max(0, (e[f] || 0) + n); };
 
 function trimLog(log, now) {
   const oldest = dayKey(now, LOG_DAYS - 1);
@@ -115,13 +141,16 @@ export function markSleep(s, now = s.last) {
 
 // Сводка за 7 дней (сегодня и 6 предыдущих).
 export function diarySummary(s, now = Date.now()) {
-  const sum = { days: 7, eaten: 0, flies: 0, focus: 0, petted: 0, released: 0, gifted: 0, typicalSleep: null, best: null };
+  // todos — выполнено задач за 7 дней, flyRecord — лучший счёт «Мухобойки» за 7 дней (v0.6)
+  const sum = { days: 7, eaten: 0, flies: 0, focus: 0, petted: 0, released: 0, gifted: 0, todos: 0, flyRecord: 0, typicalSleep: null, best: null };
   const sleeps = [];
   for (let i = 0; i < 7; i++) {
     const date = dayKey(now, i);
     const e = s.log?.[date];
     if (!e) continue;
     for (const f of DAY_COUNTERS) sum[f] += e[f] || 0;
+    sum.todos += num(e.todos) ? e.todos : 0;
+    sum.flyRecord = Math.max(sum.flyRecord, num(e.flyRecord) ? e.flyRecord : 0);
     if ((e.eaten || 0) > (sum.best?.eaten ?? 0)) sum.best = { date, eaten: e.eaten };
     if (/^\d\d:\d\d$/.test(e.sleptAt ?? '')) sleeps.push(e.sleptAt);
   }
@@ -150,7 +179,7 @@ export function importState(raw, now = Date.now()) {
   const s = { ...base };
   // переносим только поля того же типа, что в дефолте, и известные необязательные
   for (const k of Object.keys(base)) {
-    if (k === 'log' || k === 'family') continue;
+    if (['log', 'family', 'todos', 'badges', 'stats', 'bloomDay', 'focusTask', 'newBadge'].includes(k)) continue;
     if (base[k] === null ? num(raw[k]) : typeof raw[k] === typeof base[k] && (typeof raw[k] !== 'number' || num(raw[k]))) s[k] = raw[k];
   }
   for (const k of ['lastTouch', 'lastPet', 'petStreak']) if (num(raw[k])) s[k] = raw[k];
@@ -164,19 +193,34 @@ export function importState(raw, now = Date.now()) {
   s.zombies = Math.max(0, Math.floor(s.zombies));
   s.tabs = Math.max(1, Math.floor(s.tabs));
   s.name = cleanName(s.name);
+  s.flyBest = Math.max(0, Math.min(FLY_SCORE_MAX, Math.floor(s.flyBest)));
+  s.todosRewarded = Math.max(0, Math.floor(s.todosRewarded));
+  s.todos = cleanTodos(raw.todos, now);
+  s.bloomDay = isDay(raw.bloomDay) ? raw.bloomDay : null;
+  s.stats = cleanStats(raw.stats);
+  s.badges = {};
+  if (raw.badges && typeof raw.badges === 'object' && !Array.isArray(raw.badges)) {
+    for (const a of ACHIEVEMENTS) {
+      const v = raw.badges[a.key];
+      if (num(v) && v > 0) s.badges[a.key] = Math.min(v, now);
+    }
+  }
+  s.newBadge = typeof raw.newBadge === 'string' && s.badges[raw.newBadge] ? raw.newBadge : null;
   // дневник: только записи вида YYYY-MM-DD с числами
   if (raw.log && typeof raw.log === 'object' && !Array.isArray(raw.log)) {
     for (const [k, e] of Object.entries(raw.log)) {
       if (!/^\d{4}-\d\d-\d\d$/.test(k) || !e || typeof e !== 'object') continue;
       const d = emptyDay();
       for (const f of DAY_COUNTERS) if (num(e[f])) d[f] = Math.max(0, Math.floor(e[f]));
+      for (const f of DAY_EXTRA) if (num(e[f])) d[f] = Math.max(0, Math.floor(e[f]));
+      if (d.flyRecord != null) d.flyRecord = Math.min(d.flyRecord, FLY_SCORE_MAX);
       if (/^\d\d:\d\d$/.test(e.sleptAt ?? '')) d.sleptAt = e.sleptAt;
       s.log[k] = d;
     }
     s.log = trimLog(s.log, now);
   }
   s.family = cleanFamily(raw.family, now);
-  return { ...s, last: now, focusUntil: null, reproachUntil: null, reaction: null };
+  return { ...s, last: now, focusUntil: null, reproachUntil: null, reaction: null, focusTask: null };
 }
 
 export function advance(s, now = Date.now()) {
@@ -221,6 +265,7 @@ export function settleFocus(s, now = Date.now()) {
     ...s,
     focusUntil: null,
     reproachUntil: null,
+    focusTask: null,
     focusDone: (s.focusDone ?? 0) + 1,
     focusDoneAt: now,
     mood: clamp(s.mood + FOCUS_REWARD),
@@ -274,11 +319,11 @@ export const actions = {
   },
   // 25 минут фокуса; спящую сначала будим
   startFocus(s) {
-    return touched({ ...s, asleep: false, autoSleep: false, focusUntil: s.last + FOCUS_LEN, reproachUntil: null });
+    return touched({ ...s, asleep: false, autoSleep: false, focusUntil: s.last + FOCUS_LEN, reproachUntil: null, focusTask: null });
   },
   // сдался раньше — без награды
   stopFocus(s) {
-    return { ...s, focusUntil: null, reproachUntil: null };
+    return { ...s, focusUntil: null, reproachUntil: null, focusTask: null };
   },
   // открыли новую вкладку посреди фокуса — укоризненный взгляд, фокус идёт дальше
   tabOpened(s) {
@@ -287,7 +332,7 @@ export const actions = {
   // поймала муху на новой вкладке: немного еды и бодрости
   eatFly(s) {
     if (s.asleep) return s;
-    return bump(touched({ ...s, satiety: clamp(s.satiety + 6), mood: clamp(s.mood + 2), energy: clamp(s.energy + 3) }), 'flies');
+    return bump(addStat(touched({ ...s, satiety: clamp(s.satiety + 6), mood: clamp(s.mood + 2), energy: clamp(s.energy + 3) }), 'flies'), 'flies');
   },
   // закрыли вкладку — лягушка её съела
   eatTab(s) {
@@ -300,14 +345,94 @@ export const actions = {
   },
   eatZombies(s, n = 0) {
     if (!(n > 0)) return { ...s, reaction: null };
-    return bump({
+    return bump(addStat({
       ...s,
       eaten: s.eaten + n,
       satiety: clamp(s.satiety + 5 * n),
       mood: clamp(s.mood + 3 * n),
       zombies: Math.max(0, (s.zombies ?? 0) - n),
       reaction: 'happy',
-    }, 'eaten', n);
+    }, 'zombiesEaten', n), 'eaten', n);
+  },
+  // ---- дела (v0.6); msg — сообщение целиком ({ text } / { id } / { id, text })
+  addTodo(s, { text } = {}) {
+    const clean = cleanFrom(text, TODO_TEXT_MAX);
+    const todos = todosOf(s);
+    if (!clean || todos.filter((x) => x.doneAt == null).length >= TODO_OPEN_MAX) return s;
+    const id = newTodoId(todos, s.last);
+    return touched({ ...s, todos: [...todos, { id, text: clean, createdAt: s.last, doneAt: null, rewarded: false }] });
+  },
+  editTodo(s, { id, text } = {}) {
+    const clean = cleanFrom(text, TODO_TEXT_MAX);
+    const todos = todosOf(s);
+    const i = todos.findIndex((x) => x.id === id);
+    if (!clean || i < 0) return s;
+    const next = [...todos];
+    next[i] = { ...todos[i], text: clean };   // createdAt не трогаем — «возраст» задачи не сбрасывается
+    return touched({ ...s, todos: next, focusTask: s.focusTask === todos[i].text && inFocus(s, s.last) ? clean : s.focusTask });
+  },
+  removeTodo(s, { id } = {}) {
+    const todos = todosOf(s);
+    if (!todos.some((x) => x.id === id)) return s;
+    return bloomCheck(touched({ ...s, todos: todos.filter((x) => x.id !== id) }), s.last);
+  },
+  // Сделано ↔ не сделано. Награда — один раз за задачу, если она прожила TODO_MIN_AGE
+  // и сегодня награждено меньше TODO_DAILY_REWARDS. Снятие галочки награду не отнимает.
+  toggleTodo(s, { id } = {}) {
+    const todos = todosOf(s);
+    const i = todos.findIndex((x) => x.id === id);
+    if (i < 0) return s;
+    const now = s.last;
+    const day = dayKey(now);
+    const t = todos[i];
+    const next = [...todos];
+    if (t.doneAt != null) {
+      // снова открыта: счётчики дня (если сделана сегодня) назад, награда остаётся
+      next[i] = { ...t, doneAt: null };
+      let out = touched({ ...s, todos: next, reaction: null });
+      if (dayKey(t.doneAt) === day) {
+        out = withDay(out, now, day, (e) => inc(e, 'todos', -1));
+        out = addStat(out, 'todosDone', -1);
+      }
+      return out;
+    }
+    const today = s.log?.[day]?.todoRewards ?? 0;
+    const reward = !t.rewarded && now - t.createdAt >= TODO_MIN_AGE && today < TODO_DAILY_REWARDS;
+    next[i] = { ...t, doneAt: now, rewarded: t.rewarded || reward };
+    let out = touched({ ...s, todos: next, reaction: null });
+    if (reward) {
+      out = {
+        ...out,
+        satiety: clamp(out.satiety + TODO_REWARD.satiety),
+        mood: clamp(out.mood + TODO_REWARD.mood),
+        energy: clamp(out.energy + TODO_REWARD.energy),
+        todosRewarded: (out.todosRewarded ?? 0) + 1,
+      };
+    }
+    out = withDay(out, now, day, (e) => { inc(e, 'todos'); if (reward) inc(e, 'todoRewards'); });
+    out = addStat(out, 'todosDone', 1);
+    return bloomCheck(out, now);
+  },
+  // фокус на задаче: обычный startFocus + название задачи
+  focusTodo(s, { id } = {}) {
+    const t = todosOf(s).find((x) => x.id === id && x.doneAt == null);
+    if (!t) return s;
+    return { ...actions.startFocus(s), focusTask: t.text };
+  },
+  // «Мухобойка»: рекорд дня и общий, награда — за первую игру дня
+  gameScore(s, { score } = {}) {
+    if (!num(score) || score < 0) return s;
+    const sc = Math.min(FLY_SCORE_MAX, Math.floor(score));
+    const day = dayKey(s.last);
+    const first = !(s.log?.[day]?.games > 0);
+    let out = touched({ ...s, flyBest: Math.max(s.flyBest ?? 0, sc) });
+    if (first) out = { ...out, satiety: clamp(out.satiety + Math.min(sc, 10)), mood: clamp(out.mood + 5) };
+    return withDay(out, s.last, day, (e) => { inc(e, 'games'); e.flyRecord = Math.max(e.flyRecord || 0, sc); });
+  },
+  // UI показал новое достижение
+  seenBadge(s, { key } = {}) {
+    if (!s.newBadge || (key != null && key !== s.newBadge)) return s;
+    return { ...s, newBadge: null };
   },
 };
 
@@ -326,6 +451,8 @@ export function statusKey(s, now = Date.now()) {
   if (s.mood < 30) return 'status_sad';
   const fam = familyStatus(s, now);
   if (fam) return fam;
+  if (todosOf(s).some((x) => todoStale(x, now))) return 'status_todo_stale';
+  if (s.bloomDay && s.bloomDay === dayKey(now)) return 'status_all_done';
   if (s.mood > 80 && s.satiety > 60) return 'status_happy';
   return 'status_ok';
 }
@@ -457,7 +584,9 @@ export const DECOR = [
   { key: 'dragonfly_house', eaten: 250 },
   { key: 'lantern', focus: 25 },
 ];
-const decorOpen = (d, s) => (d.focus != null && (s?.focusDone ?? 0) >= d.focus) || (d.eaten != null && (s?.eaten ?? 0) >= d.eaten);
+// фокус и награждённые задачи считаются вместе
+const decorOpen = (d, s) => (d.focus != null && (s?.focusDone ?? 0) + (s?.todosRewarded ?? 0) >= d.focus)
+  || (d.eaten != null && (s?.eaten ?? 0) >= d.eaten);
 export function decorFor(s) {
   return DECOR.filter((d) => decorOpen(d, s)).map((d) => d.key);
 }
@@ -720,4 +849,234 @@ function familyStatus(s, now) {
   if (fam.clutch) return 'status_eggs';
   if ((fam.brood ?? []).some((m) => broodStage(m, now) === 'tadpole')) return 'status_tadpoles';
   return null;
+}
+
+// ======================================================================
+// ---- Дела (v0.6). Живут, пока не сделаны; сделанные видны до конца
+// локального дня, потом их убирает todosTick. Награда — «большая муха».
+// ======================================================================
+export const TODO_MIN_AGE = 10 * 60 * 1000;     // моложе — сделано, но без награды
+export const TODO_DAILY_REWARDS = 5;            // награждённых задач в день
+export const TODO_TEXT_MAX = 120;
+export const TODO_OPEN_MAX = 100;
+export const TODO_STALE = 7 * 24 * HOUR;        // столько открыта — лягушка вздыхает
+export const TODO_REWARD = { satiety: 8, mood: 5, energy: 2 };
+const TODO_KEEP_MAX = 200;                      // открытые + сделанные сегодня (при импорте)
+export const FLY_SCORE_MAX = 999;
+
+const isDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
+const todosOf = (s) => (Array.isArray(s?.todos) ? s.todos : []);
+
+function newTodoId(todos, now) {
+  const base = Math.floor(now).toString(36);
+  const ids = new Set(todos.map((x) => x.id));
+  for (let i = 0; ; i++) {
+    const id = `t${base}${i ? `-${i}` : ''}`;
+    if (!ids.has(id)) return id;
+  }
+}
+
+export const todoStale = (todo, now = Date.now()) =>
+  !!todo && todo.doneAt == null && num(todo.createdAt) && now - todo.createdAt >= TODO_STALE;
+
+export function todosSummary(s, now = Date.now()) {
+  const today = dayKey(now);
+  let open = 0;
+  let doneToday = 0;
+  for (const x of todosOf(s)) {
+    if (x.doneAt == null) open++;
+    else if (dayKey(x.doneAt) === today) doneToday++;
+  }
+  return { open, doneToday, total: open + doneToday };
+}
+
+// Все дела дня закрыты (хотя бы одно сделано сегодня и открытых нет) — кувшинка и радость, раз в день.
+function bloomCheck(s, now) {
+  const today = dayKey(now);
+  if (s.bloomDay === today) return s;
+  const { open, doneToday } = todosSummary(s, now);
+  if (open > 0 || doneToday < 1) return s;
+  return addStat({ ...s, bloomDay: today, reaction: 'happy' }, 'allDoneDays');
+}
+
+// В update: сделанные вчера и раньше — убрать; фокус кончился — забыть задачу.
+export function todosTick(s, now = Date.now()) {
+  const today = dayKey(now);
+  const todos = todosOf(s);
+  const keep = todos.filter((x) => x.doneAt == null || dayKey(x.doneAt) >= today);
+  const dropTask = s.focusTask != null && !inFocus(s, now);
+  if (keep.length === todos.length && Array.isArray(s.todos) && !dropTask) return s;
+  return { ...s, todos: keep, ...(dropTask ? { focusTask: null } : {}) };
+}
+
+function cleanTodos(raw, now) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  let open = 0;
+  for (const t of raw) {
+    if (out.length >= TODO_KEEP_MAX) break;
+    if (!t || typeof t !== 'object' || typeof t.id !== 'string' || !ID_RE.test(t.id) || seen.has(t.id)) continue;
+    const text = cleanFrom(t.text, TODO_TEXT_MAX);
+    if (!text || !num(t.createdAt) || t.createdAt <= 0) continue;
+    const createdAt = Math.min(t.createdAt, now);
+    const doneAt = num(t.doneAt) && t.doneAt > 0 ? Math.min(Math.max(t.doneAt, createdAt), now) : null;
+    if (doneAt == null && open >= TODO_OPEN_MAX) continue;
+    if (doneAt == null) open++;
+    seen.add(t.id);
+    out.push({ id: t.id, text, createdAt, doneAt, rewarded: t.rewarded === true });
+  }
+  return out;
+}
+
+function cleanStats(raw) {
+  const st = newStats();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return st;
+  for (const k of STAT_COUNTERS) if (num(raw[k])) st[k] = Math.max(0, Math.floor(raw[k]));
+  for (const k of ['owlLast', 'earlyLast']) if (isDay(raw[k])) st[k] = raw[k];
+  return st;
+}
+
+// ======================================================================
+// ---- В гости к пруду друга: POND1.<base64url(JSON)>. Только форма и длина.
+// ======================================================================
+export const VISIT_PREFIX = 'POND1.';
+export const VISIT_MAX_LEN = 1200;
+const VISIT_KIDS_MAX = 5;
+const STAGES = ['tadpole', 'froglet', 'adult'];
+const KID_STAGES = ['tadpole', 'froglet'];
+const HATS = [null, 'hat', 'crown'];
+const COUNT_MAX = 1e7;
+
+// lang — необязательный: имя пары без своего имени выводится из nameSeed на этом языке.
+export function encodeVisit(s, now = Date.now(), lang = 'en') {
+  const eaten = Math.max(0, Math.floor(s.eaten ?? 0));
+  const has = (key) => eaten >= COSMETICS.find((c) => c.key === key).at;
+  const fam = s.family ?? {};
+  const p = fam.partner;
+  const kids = (fam.brood ?? [])
+    .map((m) => ({ palette: m.palette, stage: broodStage(m, now) }))
+    .filter((k) => isPalette(k.palette) && k.stage !== 'gone')
+    .map((k) => ({ palette: k.palette, stage: k.stage === 'tadpole' ? 'tadpole' : 'froglet' }))
+    .slice(0, VISIT_KIDS_MAX);
+  const o = {
+    v: 1,
+    name: cleanName(s.name),
+    palette: isPalette(s.palette) ? s.palette : 'green',
+    stage: stageFor(s, now),
+    hat: has('crown') ? 'crown' : has('hat') ? 'hat' : null,
+    glasses: has('glasses'),
+    partner: p && isPalette(p.palette) ? { name: nameOf(p, lang), palette: p.palette } : null,
+    kids,
+    days: Math.max(0, Math.min(COUNT_MAX, Math.floor((now - (s.born ?? now)) / (24 * HOUR)))),
+    eaten: Math.min(COUNT_MAX, eaten),
+  };
+  return VISIT_PREFIX + b64urlEncode(JSON.stringify(o));
+}
+
+export function decodeVisit(code) {
+  try {
+    if (typeof code !== 'string') return null;
+    code = code.trim();
+    if (code.length > VISIT_MAX_LEN || !code.startsWith(VISIT_PREFIX)) return null;
+    const body = code.slice(VISIT_PREFIX.length);
+    if (!/^[A-Za-z0-9_-]+$/.test(body)) return null;
+    const o = JSON.parse(b64urlDecode(body));
+    if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== 1) return null;
+    if (typeof o.name !== 'string' || !isPalette(o.palette) || !STAGES.includes(o.stage)) return null;
+    if (!HATS.includes(o.hat) || typeof o.glasses !== 'boolean') return null;
+    const count = (v) => num(v) && v >= 0 && v <= COUNT_MAX;
+    if (!count(o.days) || !count(o.eaten)) return null;
+    let partner = null;
+    if (o.partner !== null) {
+      const p = o.partner;
+      if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.name !== 'string' || !isPalette(p.palette)) return null;
+      partner = { name: cleanName(p.name), palette: p.palette };
+    }
+    if (!Array.isArray(o.kids) || o.kids.length > VISIT_KIDS_MAX) return null;
+    const kids = [];
+    for (const k of o.kids) {
+      if (!k || typeof k !== 'object' || !isPalette(k.palette) || !KID_STAGES.includes(k.stage)) return null;
+      kids.push({ palette: k.palette, stage: k.stage });
+    }
+    return {
+      v: 1, name: cleanName(o.name), palette: o.palette, stage: o.stage, hat: o.hat, glasses: o.glasses,
+      partner, kids, days: Math.floor(o.days), eaten: Math.floor(o.eaten),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ======================================================================
+// ---- Достижения. value(s, now) — текущий прогресс, goal — цель.
+// Выставляет badgesTick (в update), никогда не снимаются.
+// ======================================================================
+function focusStreak(s, now) {
+  let n = 0;
+  while (n < 30 && (s.log?.[dayKey(now, n)]?.focus ?? 0) > 0) n++;
+  return n;
+}
+const named = (s) => !!cleanName(s.name) || [s.family?.partner, ...(s.family?.brood ?? []), ...(s.family?.guests ?? [])]
+  .some((m) => m && !!cleanName(m.name));
+
+export const ACHIEVEMENTS = [
+  { key: 'eaten_100', icon: '🍽️', goal: 100, value: (s) => s.eaten ?? 0 },
+  { key: 'eaten_1000', icon: '🏆', goal: 1000, value: (s) => s.eaten ?? 0 },
+  { key: 'flies_100', icon: '🪰', goal: 100, value: (s) => statsOf(s).flies },
+  { key: 'focus_10', icon: '🎯', goal: 10, value: (s) => s.focusDone ?? 0 },
+  { key: 'focus_week', icon: '📅', goal: 7, value: (s, now) => focusStreak(s, now) },
+  { key: 'night_owl', icon: '🦉', goal: 5, value: (s) => statsOf(s).owlNights },
+  { key: 'early_bird', icon: '🌅', goal: 5, value: (s) => statsOf(s).earlyDays },
+  { key: 'partner', icon: '💞', goal: 1, value: (s) => (s.family?.partner ? 1 : 0) },
+  { key: 'gifted_3', icon: '🎁', goal: 3, value: (s) => s.family?.gifted ?? 0 },
+  { key: 'released_10', icon: '🌊', goal: 10, value: (s) => s.family?.released ?? 0 },
+  { key: 'todos_50', icon: '✅', goal: 50, value: (s) => statsOf(s).todosDone },
+  { key: 'all_done_7', icon: '🪷', goal: 7, value: (s) => statsOf(s).allDoneDays },
+  { key: 'fly_record_30', icon: '⚡', goal: 30, value: (s) => s.flyBest ?? 0 },
+  { key: 'birthday', icon: '🎂', goal: 1, value: (s, now) => (seasonFor(now, s).holiday === 'birthday' ? 1 : 0) },
+  { key: 'zombie_slayer', icon: '🧟', goal: 50, value: (s) => statsOf(s).zombiesEaten },
+  { key: 'names', icon: '🏷️', goal: 1, value: (s) => (named(s) ? 1 : 0) },
+];
+
+// Для UI: [{ key, icon, goal, value (≤ goal), at: ms|null }]
+export function achievementProgress(s, now = Date.now()) {
+  return ACHIEVEMENTS.map((a) => ({
+    key: a.key, icon: a.icon, goal: a.goal,
+    value: Math.min(a.goal, Math.max(0, Math.floor(a.value(s, now) || 0))),
+    at: s.badges?.[a.key] ?? null,
+  }));
+}
+
+// Учёт для night_owl / early_bird (раз в ночь/утро) — вызывается из badgesTick.
+function trackStats(s, now) {
+  let st = statsOf(s);
+  const h = new Date(now).getHours();
+  // не спит после 02:00 — ночь считается по дате вечера
+  if (!s.asleep && h >= 2 && h < 6) {
+    const night = dayKey(now, 1);
+    if (st.owlLast !== night) st = { ...st, owlNights: st.owlNights + 1, owlLast: night };
+  }
+  // её трогали в 05:00–07:59
+  const lt = s.lastTouch;
+  if (num(lt) && lt <= now) {
+    const lh = new Date(lt).getHours();
+    const day = dayKey(lt);
+    if (lh >= 5 && lh < 8 && st.earlyLast !== day && day >= dayKey(now, 1)) {
+      st = { ...st, earlyDays: st.earlyDays + 1, earlyLast: day };
+    }
+  }
+  return JSON.stringify(st) === JSON.stringify(s.stats) ? s : { ...s, stats: st };
+}
+
+export function badgesTick(s, now = Date.now()) {
+  let out = trackStats(s, now);
+  const badges = { ...(out.badges && typeof out.badges === 'object' ? out.badges : {}) };
+  let fresh = null;
+  for (const a of ACHIEVEMENTS) {
+    if (badges[a.key]) continue;
+    if ((a.value(out, now) || 0) >= a.goal) { badges[a.key] = now; fresh = a.key; }
+  }
+  if (!fresh) return out;
+  return { ...out, badges, newBadge: fresh };
 }

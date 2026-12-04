@@ -562,5 +562,483 @@
   },
   "newtab_ambient_mute": {
     "message": "Приглушить пруд (M)"
+  },
+  "status_todo_stale": {
+    "message": "Одно дело ждёт уже неделю. Не упрекаю. Просто вздыхаю."
+  },
+  "status_all_done": {
+    "message": "На сегодня всё сделано. Распустилась кувшинка. Посплю на ней."
+  },
+  "todo_title": {
+    "message": "Дела"
+  },
+  "todo_pill": {
+    "message": "$DONE$ из $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "todo_pill_empty": {
+    "message": "Дела"
+  },
+  "todo_pill_label": {
+    "message": "Дела: сделано $DONE$ из $TOTAL$. Открыть — T",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "todo_placeholder": {
+    "message": "Новое дело…"
+  },
+  "todo_add_label": {
+    "message": "Новое дело"
+  },
+  "todo_collapse": {
+    "message": "Свернуть (Esc)"
+  },
+  "todo_empty": {
+    "message": "Дел нет. Лягушка одобряет."
+  },
+  "todo_all_done": {
+    "message": "На сегодня всё. Кувшинка распускается."
+  },
+  "todo_focus": {
+    "message": "Фокус на этой задаче"
+  },
+  "todo_focus_active": {
+    "message": "Сейчас в фокусе"
+  },
+  "todo_delete": {
+    "message": "Удалить"
+  },
+  "todo_delete_confirm": {
+    "message": "Удалить?"
+  },
+  "todo_yes": {
+    "message": "Да"
+  },
+  "todo_no": {
+    "message": "Нет"
+  },
+  "todo_edit_hint": {
+    "message": "Двойной клик — изменить"
+  },
+  "todo_edit_label": {
+    "message": "Изменить дело"
+  },
+  "todo_stale": {
+    "message": "давно висит"
+  },
+  "todo_stale_sigh": {
+    "message": "Лягушка тихонько вздыхает"
+  },
+  "todo_hint_fast": {
+    "message": "Слишком быстро — лягушка не поверила"
+  },
+  "todo_hint_limit": {
+    "message": "На сегодня мух хватит"
+  },
+  "todo_full": {
+    "message": "Открыто 100 дел. Может, сначала одно закрыть?"
+  },
+  "newtab_game": {
+    "message": "Мухобойка"
+  },
+  "newtab_postcard": {
+    "message": "Сохранить открытку"
+  },
+  "postcard_greet_winter": {
+    "message": "Привет из замёрзшего пруда"
+  },
+  "postcard_greet_spring": {
+    "message": "В пруд пришла весна"
+  },
+  "postcard_greet_summer": {
+    "message": "Тёплый привет из пруда"
+  },
+  "postcard_greet_autumn": {
+    "message": "В пруд падают листья"
+  },
+  "postcard_greet_newyear": {
+    "message": "С Новым годом из пруда!"
+  },
+  "postcard_greet_halloween": {
+    "message": "Жуткое ква из пруда"
+  },
+  "postcard_greet_birthday": {
+    "message": "В пруду день рождения!"
+  },
+  "postcard_pair": {
+    "message": "$1 и $2",
+    "placeholders": {
+      "a": {
+        "content": "$1"
+      },
+      "b": {
+        "content": "$2"
+      }
+    }
+  },
+  "postcard_days_one": {
+    "message": "Вместе $1 день",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_days_few": {
+    "message": "Вместе $1 дня",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_days_many": {
+    "message": "Вместе $1 дней",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_days_other": {
+    "message": "Вместе $1 дня",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_eaten": {
+    "message": "Съедено вкладок: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "postcard_wish": {
+    "message": "Жаль, тебя тут нет. Тут слегка сыро."
+  },
+  "game_title": {
+    "message": "Мухобойка"
+  },
+  "game_score": {
+    "message": "Счёт"
+  },
+  "game_seconds": {
+    "message": "с"
+  },
+  "game_combo": {
+    "message": "Комбо $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "game_hint": {
+    "message": "Кликай по мухам — остальное сделает лягушка. Esc — выйти."
+  },
+  "game_go": {
+    "message": "Ловим!"
+  },
+  "game_miss": {
+    "message": "мимо"
+  },
+  "game_result_0": {
+    "message": "Ни одной мухи. Лягушка вежливо промолчит."
+  },
+  "game_result_1": {
+    "message": "Лёгкий перекус. Уже что-то."
+  },
+  "game_result_2": {
+    "message": "Обед подан. Лягушка довольна."
+  },
+  "game_result_3": {
+    "message": "Пир! Лягушке, кажется, пора вздремнуть."
+  },
+  "game_best": {
+    "message": "Рекорд: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "game_new_best": {
+    "message": "Новый рекорд!"
+  },
+  "game_stats": {
+    "message": "Поймано: $1 · Лучшее комбо: $2 · Точность: $3%",
+    "placeholders": {
+      "caught": {
+        "content": "$1"
+      },
+      "combo": {
+        "content": "$2"
+      },
+      "acc": {
+        "content": "$3"
+      }
+    }
+  },
+  "game_again": {
+    "message": "Ещё раз"
+  },
+  "game_close": {
+    "message": "Закрыть"
+  },
+  "popup_todos": {
+    "message": "Дела: $1 из $2"
+  },
+  "popup_todos_all_done": {
+    "message": "Дела: все $1 сделаны. Ква."
+  },
+  "popup_todos_empty": {
+    "message": "Дел нет. Подозрительно."
+  },
+  "popup_todos_hint": {
+    "message": "Сам список — на новой вкладке"
+  },
+  "popup_focus_task": {
+    "message": "Фокус:"
+  },
+  "popup_badge_new": {
+    "message": "Новый значок"
+  },
+  "popup_badge_open": {
+    "message": "Посмотреть в альбоме"
+  },
+  "popup_more": {
+    "message": "Ещё"
+  },
+  "popup_postcard": {
+    "message": "Открытка"
+  },
+  "popup_postcard_hint": {
+    "message": "Сохранить открытку пруда (PNG)"
+  },
+  "popup_postcard_wait": {
+    "message": "Рисую… не толкай кисточку."
+  },
+  "popup_postcard_done": {
+    "message": "Открытка сохранена. По-моему, красиво."
+  },
+  "popup_postcard_failed": {
+    "message": "Не нарисовалось. Кисточка утонула."
+  },
+  "popup_invite": {
+    "message": "Пригласить в гости"
+  },
+  "popup_invite_hint": {
+    "message": "Код для друга: моя лягушка приплывёт к нему в пруд"
+  },
+  "popup_invite_copy": {
+    "message": "Копировать"
+  },
+  "popup_invite_copied": {
+    "message": "Скопировано. Отправь другу."
+  },
+  "popup_invite_about": {
+    "message": "Друг вставит код в настройках → «Принять гостей»."
+  },
+  "popup_invite_failed": {
+    "message": "Код не собрался. Кажется, я задремала."
+  },
+  "options_visit": {
+    "message": "В гости к пруду друга"
+  },
+  "options_visit_about": {
+    "message": "Обменяйтесь кодами: лягушка друга (с парой и малышами) приплывёт на своей кувшинке, посидит минутку, помашет и уплывёт домой. В твоём пруду ничего не меняется — просто в гости."
+  },
+  "options_visit_invite": {
+    "message": "Пригласить в гости"
+  },
+  "options_visit_invite_make": {
+    "message": "Сделать код"
+  },
+  "options_visit_invite_hint": {
+    "message": "Отправь код другу — по нему моя лягушка приплывёт к нему на новую вкладку."
+  },
+  "options_visit_copy": {
+    "message": "Копировать"
+  },
+  "options_visit_copied": {
+    "message": "Скопировано. Отправляй — пойду собирать кувшинку."
+  },
+  "options_visit_invite_failed": {
+    "message": "Код не собрался. Кажется, я задремала."
+  },
+  "options_visit_accept": {
+    "message": "Принять гостей"
+  },
+  "options_visit_placeholder": {
+    "message": "Вставь код POND1.… от друга"
+  },
+  "options_visit_accept_btn": {
+    "message": "Позвать в пруд"
+  },
+  "options_visit_err_invalid": {
+    "message": "Это не похоже на код гостей. Проверь, что скопировано целиком."
+  },
+  "options_visit_done": {
+    "message": "$1 уже плывёт — смотри новую вкладку."
+  },
+  "options_postcard": {
+    "message": "Открытка пруда"
+  },
+  "options_postcard_hint": {
+    "message": "Картинка 1200×800: пруд, лягушка, семья и подпись. Можно кому-нибудь отправить или оставить себе."
+  },
+  "options_postcard_save": {
+    "message": "Сохранить открытку"
+  },
+  "options_postcard_wait": {
+    "message": "Рисую… не толкай кисточку."
+  },
+  "options_postcard_done": {
+    "message": "Сохранено в загрузки. Похоже на меня, только серьёзнее."
+  },
+  "options_postcard_failed": {
+    "message": "Не нарисовалось. Кисточка утонула."
+  },
+  "album_badges_title": {
+    "message": "Значки"
+  },
+  "album_badges_count": {
+    "message": "$1 из $2"
+  },
+  "album_badges_got": {
+    "message": "получен $1"
+  },
+  "album_badges_locked": {
+    "message": "Пока нет. Когда-нибудь."
+  },
+  "album_badges_name_eaten_100": {
+    "message": "Перекус"
+  },
+  "album_badges_hint_eaten_100": {
+    "message": "Съесть 100 вкладок"
+  },
+  "album_badges_name_eaten_1000": {
+    "message": "Гурман вкладок"
+  },
+  "album_badges_hint_eaten_1000": {
+    "message": "Съесть 1000 вкладок"
+  },
+  "album_badges_name_flies_100": {
+    "message": "Мухолов"
+  },
+  "album_badges_hint_flies_100": {
+    "message": "Поймать 100 мух"
+  },
+  "album_badges_name_focus_10": {
+    "message": "Сосредоточенность"
+  },
+  "album_badges_hint_focus_10": {
+    "message": "Закончить 10 фокусов"
+  },
+  "album_badges_name_focus_week": {
+    "message": "Неделя тишины"
+  },
+  "album_badges_hint_focus_week": {
+    "message": "Фокус 7 дней подряд"
+  },
+  "album_badges_name_night_owl": {
+    "message": "Сова"
+  },
+  "album_badges_hint_night_owl": {
+    "message": "Не спать после 02:00 в пять разных ночей"
+  },
+  "album_badges_name_early_bird": {
+    "message": "Ранняя пташка"
+  },
+  "album_badges_hint_early_bird": {
+    "message": "Погладить или покормить лягушку с 5 до 8 утра — пять разных дней"
+  },
+  "album_badges_name_partner": {
+    "message": "Вдвоём на листе"
+  },
+  "album_badges_hint_partner": {
+    "message": "Дождаться, что кто-то приплывёт насовсем"
+  },
+  "album_badges_name_gifted_3": {
+    "message": "Щедрый пруд"
+  },
+  "album_badges_hint_gifted_3": {
+    "message": "Подарить друзьям 3 лягушат"
+  },
+  "album_badges_name_released_10": {
+    "message": "Большой мир"
+  },
+  "album_badges_hint_released_10": {
+    "message": "Проводить в мир 10 лягушат"
+  },
+  "album_badges_name_todos_50": {
+    "message": "Сделано"
+  },
+  "album_badges_hint_todos_50": {
+    "message": "Закрыть 50 дел"
+  },
+  "album_badges_name_all_done_7": {
+    "message": "Цветущий пруд"
+  },
+  "album_badges_hint_all_done_7": {
+    "message": "Семь раз закрыть все дела дня"
+  },
+  "album_badges_name_fly_record_30": {
+    "message": "Мухобойка"
+  },
+  "album_badges_hint_fly_record_30": {
+    "message": "Набрать 30 в «Мухобойке»"
+  },
+  "album_badges_name_birthday": {
+    "message": "С днём рождения"
+  },
+  "album_badges_hint_birthday": {
+    "message": "Отпраздновать день рождения лягушки"
+  },
+  "album_badges_name_zombie_slayer": {
+    "message": "Охотница на зомби"
+  },
+  "album_badges_hint_zombie_slayer": {
+    "message": "Съесть 50 вкладок-зомби"
+  },
+  "album_badges_name_names": {
+    "message": "С именем"
+  },
+  "album_badges_hint_names": {
+    "message": "Дать лягушке имя"
+  },
+  "visit_plate": {
+    "message": "В гостях: $1"
+  },
+  "visit_together": {
+    "message": "вместе $1 дн. · съедено вкладок: $2"
+  },
+  "visit_with_partner": {
+    "message": "с парой: $1"
+  },
+  "visit_with_kids": {
+    "message": "малышей: $1"
+  },
+  "visit_close": {
+    "message": "Уплыть домой"
+  },
+  "visit_friend": {
+    "message": "Лягушка друга"
   }
 }

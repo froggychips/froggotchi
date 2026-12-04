@@ -110,3 +110,76 @@ render(state);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.state?.newValue) render(changes.state.newValue);
 });
+
+// ---- значки: ACHIEVEMENTS (state.js) и state.badges { key: ms } ----
+
+// эмодзи из ACHIEVEMENTS (если есть), иначе своя таблица; цвет круга — по номеру
+const BADGE_ICON = {
+  eaten_100: '\u{1F374}', eaten_1000: '\u{1F3C6}', flies_100: '\u{1FAB0}', focus_10: '\u{1F3AF}',
+  focus_week: '\u{1F9D8}', night_owl: '\u{1F989}', early_bird: '\u{1F426}', partner: '\u{1F49E}',
+  gifted_3: '\u{1F381}', released_10: '\u{1F30A}', todos_50: '✅', all_done_7: '\u{1FAB7}',
+  fly_record_30: '⚡', birthday: '\u{1F382}', zombie_slayer: '\u{1F9DF}', names: '\u{1F3F7}️',
+};
+const BADGE_HUES = [95, 35, 200, 330, 160, 270, 15, 55];
+const msg = (key, fallback = '') => chrome.i18n.getMessage(key) || fallback;
+
+function badgeCard(a, i, at, fresh, prog) {
+  const li = document.createElement('li');
+  li.className = `bdg${at ? '' : ' locked'}${fresh ? ' fresh' : ''}`;
+  li.style.setProperty('--h', String(BADGE_HUES[i % BADGE_HUES.length]));
+  const medal = document.createElement('span');
+  medal.className = 'medal';
+  medal.setAttribute('aria-hidden', 'true');
+  medal.textContent = (typeof a.icon === 'string' && a.icon) || (typeof a.emoji === 'string' && a.emoji) || BADGE_ICON[a.key] || '\u{1F3C5}';
+  const h = document.createElement('h3');
+  h.textContent = msg(`album_badges_name_${a.key}`, a.key.replace(/_/g, ' '));
+  const p = document.createElement('p');
+  if (at) {
+    p.className = 'when';
+    p.textContent = t('album_badges_got', [day(at)]);
+  } else {
+    p.className = 'how';
+    p.textContent = msg(`album_badges_hint_${a.key}`, t('album_badges_locked'));
+  }
+  li.append(medal, h, p);
+  // прогресс к неполученному (achievementProgress из state.js), если цель больше одного шага
+  if (!at && prog && prog.goal > 1) {
+    const bar = document.createElement('span');
+    bar.className = 'prog';
+    const fill = document.createElement('i');
+    fill.style.width = `${Math.round((prog.value / prog.goal) * 100)}%`;
+    bar.append(fill);
+    const n = document.createElement('small');
+    n.className = 'prog-n';
+    n.textContent = `${prog.value} / ${prog.goal}`;
+    li.append(bar, n);
+  }
+  li.title = `${h.textContent} — ${msg(`album_badges_hint_${a.key}`, '')}`.replace(/ — $/, '');
+  return li;
+}
+
+let lastBadges = null;
+function renderBadges(state) {
+  const list = Array.isArray(stateMod.ACHIEVEMENTS) ? stateMod.ACHIEVEMENTS.filter((a) => a && typeof a.key === 'string') : [];
+  const got = state?.badges && typeof state.badges === 'object' ? state.badges : {};
+  let progress = [];
+  try { progress = typeof stateMod.achievementProgress === 'function' ? stateMod.achievementProgress(state ?? {}, Date.now()) : []; } catch { progress = []; }
+  const progOf = (k) => progress.find((x) => x?.key === k && Number.isFinite(x.goal) && Number.isFinite(x.value));
+  const key = JSON.stringify([list.length, got, state?.newBadge ?? null, progress.map((x) => x?.value)]);
+  if (key === lastBadges) return;
+  lastBadges = key;
+  $('badges').hidden = !list.length;
+  if (!list.length) return;
+  // полученные — первыми (свежие сверху), остальные — в порядке ACHIEVEMENTS
+  const items = list.map((a, i) => ({ a, i, at: num(got[a.key]) ? got[a.key] : 0 }));
+  items.sort((x, y) => (!!y.at - !!x.at) || (y.at - x.at) || (x.i - y.i));
+  $('badgeGrid').replaceChildren(...items.map(({ a, i, at }) => badgeCard(a, i, at, a.key === state?.newBadge, progOf(a.key))));
+  const n = items.filter((x) => x.at).length;
+  $('badgesSub').textContent = t('album_badges_count', [String(n), String(list.length)]);
+}
+
+renderBadges(state);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.state?.newValue) renderBadges(changes.state.newValue);
+});
+if (location.hash === '#badges') $('badges').scrollIntoView({ block: 'start' });

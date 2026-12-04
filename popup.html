@@ -17,6 +17,11 @@
     </button>
     <button id="options" class="corner gear" data-i18n-title="popup_options" aria-label="Options">&#9881;</button>
 
+    <button id="toast" class="toast" role="status" hidden>
+      <span id="toastIcon" class="toast-icon" aria-hidden="true"></span>
+      <span class="toast-text"><b data-i18n="popup_badge_new"></b><span id="toastName"></span></span>
+    </button>
+
     <div id="home">
       <div class="stage">
         <canvas id="weather" width="200" height="200" aria-hidden="true"></canvas>
@@ -55,9 +60,25 @@
           <button id="stopFocus" data-i18n="popup_focus_stop"></button>
         </div>
       </div>
+      <p id="focusTask" class="focus-task" hidden></p>
+      <button id="todos" class="todos" data-i18n-title="popup_todos_hint" hidden></button>
       <footer>
         <span id="stats"></span>
-        <button id="visit" class="link" data-i18n="popup_visit" data-i18n-title="popup_visit_hint"></button>
+        <div class="foot-links">
+          <button id="visit" class="link" data-i18n="popup_visit" data-i18n-title="popup_visit_hint"></button>
+          <button id="moreBtn" class="link more-btn" data-i18n-title="popup_more" aria-expanded="false" aria-controls="more">&hellip;</button>
+        </div>
+        <div id="more" class="more" hidden>
+          <div class="more-row">
+            <button id="postcard" class="small" data-i18n="popup_postcard" data-i18n-title="popup_postcard_hint"></button>
+            <button id="invite" class="small" data-i18n="popup_invite" data-i18n-title="popup_invite_hint"></button>
+          </div>
+          <div id="inviteBox" class="invite-box" hidden>
+            <textarea id="inviteCode" rows="2" readonly spellcheck="false"></textarea>
+            <button id="inviteCopy" class="small" data-i18n="popup_invite_copy"></button>
+          </div>
+          <p id="moreMsg" class="more-msg" role="status" hidden></p>
+        </div>
       </footer>
     </div>
 

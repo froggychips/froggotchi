@@ -259,3 +259,89 @@ $('giftFile').onchange = async () => {
   giftCode.value = findCode(text) || text.trim();
   await acceptGift(text);
 };
+
+// --- в гости к пруду друга: код POND1.… (encodeVisit/decodeVisit — state.js)
+// через пространство имён: настройки не падают, если в state.js их ещё нет
+const stateMod = await import('./state.js').catch(() => ({}));
+const visitMsg = $('visitMsg');
+const visitShow = (text, err = false) => {
+  visitMsg.textContent = text;
+  visitMsg.classList.toggle('err', err);
+  visitMsg.hidden = false;
+};
+
+$('inviteMake').onclick = async () => {
+  visitMsg.hidden = true;
+  const { state } = await chrome.storage.local.get('state');
+  let code = '';
+  try { code = state && typeof stateMod.encodeVisit === 'function' ? stateMod.encodeVisit(state, Date.now(), (chrome.i18n.getUILanguage?.() || '').startsWith('ru') ? 'ru' : 'en') : ''; } catch { code = ''; }
+  if (!code) { $('inviteBox').hidden = true; visitShow(t('options_visit_invite_failed'), true); return; }
+  $('inviteCode').value = code;
+  $('inviteBox').hidden = false;
+  $('inviteCode').select();
+};
+$('inviteCode').onfocus = () => $('inviteCode').select();
+$('inviteCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('inviteCode').value);
+  } catch {
+    $('inviteCode').select();
+    document.execCommand?.('copy');
+  }
+  visitShow(t('options_visit_copied'));
+};
+
+const visitCode = $('visitCode');
+const findVisit = (text) => String(text).match(/POND1\.[A-Za-z0-9_-]+/)?.[0] ?? '';
+visitCode.oninput = () => { $('visitAccept').disabled = !visitCode.value.trim(); visitMsg.hidden = true; };
+$('visitAccept').onclick = async () => {
+  const code = findVisit(visitCode.value) || visitCode.value.trim();
+  let visit = null;
+  try { visit = typeof stateMod.decodeVisit === 'function' ? stateMod.decodeVisit(code) : null; } catch { visit = null; }
+  if (!visit) { visitShow(t('options_visit_err_invalid'), true); return; }
+  // новая вкладка подхватит гостя, если он не старше 10 минут
+  await chrome.storage.local.set({ pendingVisit: { code, at: Date.now() } });
+  visitShow(t('options_visit_done', [visit.name || t('options_gift_someone')]));
+  visitCode.value = '';
+  $('visitAccept').disabled = true;
+  chrome.tabs.create({});
+};
+
+// --- открытка пруда (postcard.js)
+const postcardMsg = $('postcardMsg');
+$('postcardMake').onclick = async () => {
+  const btn = $('postcardMake');
+  btn.disabled = true;
+  postcardMsg.classList.remove('err');
+  postcardMsg.textContent = t('options_postcard_wait');
+  postcardMsg.hidden = false;
+  try {
+    const { state } = await chrome.storage.local.get('state');
+    if (!state) throw new Error('no state');
+    const [{ makePostcard }, { seasonFor }] = await Promise.all([import('./postcard.js'), import('./frog.js')]);
+    const ui = chrome.i18n.getUILanguage?.() || '';
+    const blob = await makePostcard(state, {
+      lang: ui.startsWith('ru') ? 'ru' : 'en',
+      theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+      season: seasonFor(Date.now(), state),
+      t,
+    });
+    if (!(blob instanceof Blob)) throw new Error('no blob');
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `froggotchi-postcard-${day}.png`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    postcardMsg.textContent = t('options_postcard_done');
+  } catch {
+    postcardMsg.textContent = t('options_postcard_failed');
+    postcardMsg.classList.add('err');
+  } finally {
+    btn.disabled = false;
+  }
+};

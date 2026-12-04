@@ -20,6 +20,15 @@
 //   palette   'green' | 'rose' | 'sky' | 'sand' — окрас кожи/век/горла (контур общий)
 //   holidayHat null | 'witch' — праздничная шляпа (Хэллоуин; вместо шляпы/короны)
 //   flower    bool   ромашка за «ухом» (весна)
+//   --- безделье (idle.js); по умолчанию выключены ---
+//   paw       0..1   левая лапка поднята к бугорку глаза (чешется); головастику не рисуется
+//   sac       0..1   горловой мешок надут (квакает); головастику не рисуется
+//   droplet   bool   капелька на макушке (вынырнула)
+//   seaweed   bool   водоросль на голове — вместо шляпы/короны/колпака
+//   stare     bool   «в упор»: зрачки по центру и чуть крупнее (look/lookY не действуют)
+//   lookY    -1..1   взгляд по вертикали: <0 — вверх, >0 — вниз
+//   bubble    0..1   пузырь у рта (размер)
+//   На иконке (<40px) лапка, капелька и пузырь не рисуются, водоросль и мешок — упрощённо.
 
 const INK = '#1d2616';
 const EYE = '#e6e3a3';
@@ -82,6 +91,7 @@ export const DEFAULT_FACE = {
   lid: 0.45, brow: 0.5, mouth: 0.35, mouthOpen: 0, look: 0, breath: 0, joy: 0, shiftX: 0, tongue: 0, yawn: 0,
   hat: null, glasses: false, stage: 'adult', scarf: false, partyHat: false, palette: 'green',
   holidayHat: null, flower: false,
+  paw: 0, sac: 0, droplet: false, seaweed: false, stare: false, lookY: 0, bubble: 0,
 };
 
 // Стадия роста по возрасту: сутки головастиком, до 60 ч лягушонком, дальше взрослая.
@@ -185,7 +195,7 @@ function drawGrown(ctx, f, tiny, G, P) {
   // хвостик-обрубок лягушонка торчит справа снизу
   const stub = () => { ctx.beginPath(); ctx.ellipse(86, 91, 8, 5.5, -0.45, 0, Math.PI * 2); };
   const body = [head, bumpL, bumpR];
-  if (f.hat || f.partyHat || f.holidayHat) body.push(bridge);
+  if (f.hat || f.partyHat || f.holidayHat || f.seaweed) body.push(bridge);
   if (G.stub) body.unshift(stub);
 
   // общий контур: сначала толстая обводка всех частей, потом заливка поверх
@@ -237,12 +247,17 @@ function drawGrown(ctx, f, tiny, G, P) {
   drawMouth(ctx, f, tiny, lw, mx, my, ms);
 
   if (f.scarf) drawScarf(ctx, tiny, lw);
+  if (f.sac > 0.02) drawSac(ctx, tiny, lw, P, clamp01(f.sac));
+  if (f.paw > 0.02 && !tiny) drawPaw(ctx, lw, P, clamp01(f.paw));
   if (f.flower) drawEarFlower(ctx, tiny, lw, 83, 29, 1);
   if (f.glasses) drawGlasses(ctx, tiny, lw, G.eyeR + 2.5);
-  if (f.partyHat) drawPartyHat(ctx, tiny, lw, 50, 27.5, 1);
+  if (f.seaweed) drawSeaweed(ctx, tiny, lw, 50, 30, 1);
+  else if (f.partyHat) drawPartyHat(ctx, tiny, lw, 50, 27.5, 1);
   else if (f.holidayHat === 'witch') drawWitchHat(ctx, tiny, lw, 50, 27, 1);
   else if (f.hat === 'hat') drawHat(ctx, tiny, lw);
   else if (f.hat === 'crown') drawCrown(ctx, tiny, lw);
+  if (f.droplet && !tiny) drawDroplet(ctx, lw, 26, 18.5, 1.3);
+  if (f.bubble > 0.02 && !tiny) drawBubble(ctx, 30, 73, clamp01(f.bubble), 1);
 
   ctx.restore();
 
@@ -333,8 +348,11 @@ function drawTadpole(ctx, f, tiny, P) {
   drawMouth(ctx, f, tiny, lw, 41, 78, tiny ? 0.65 : 0.5);
 
   if (f.flower && !tiny) drawEarFlower(ctx, tiny, lw, 63, 43, 0.65);
-  if (f.partyHat) drawPartyHat(ctx, tiny, lw, 41, 42, tiny ? 0.75 : 0.6);
+  if (f.seaweed) drawSeaweed(ctx, tiny, lw, 41, 44, 0.6);
+  else if (f.partyHat) drawPartyHat(ctx, tiny, lw, 41, 42, tiny ? 0.75 : 0.6);
   else if (f.holidayHat === 'witch') drawWitchHat(ctx, tiny, lw, 41, 42, tiny ? 0.75 : 0.6);
+  if (f.droplet && !tiny) drawDroplet(ctx, lw, 24, 36, 1);
+  if (f.bubble > 0.02 && !tiny) drawBubble(ctx, 32, 78, clamp01(f.bubble), 0.75);
 
   const tongue = clamp01(f.tongue);
   if (tongue > 0.02) drawTongue(ctx, tongue, tiny, [43.5, 78], 0.75);
@@ -415,11 +433,14 @@ function drawEyes(ctx, f, tiny, lw, { eyes, cy, r, pupil, lidColor, browK }) {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = EYE; ctx.fill();
     ctx.clip();
-    const px = cx + f.look * 3.5 * q;
+    // «в упор» — зрачки по центру и крупнее; иначе look/lookY
+    const px = f.stare ? cx : cx + f.look * 3.5 * q;
+    const py = f.stare ? cy + 0.8 * q : cy + 3 * q + Math.max(-1, Math.min(1, f.lookY || 0)) * 3.2 * q;
+    const pr = f.stare ? pupil * 1.22 : pupil;
     ctx.fillStyle = INK;
-    ctx.beginPath(); ctx.arc(px, cy + 3 * q, pupil, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(px + 2 * q, cy + q, 1.7 * q * (pupil / 5.5 / q), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + 2 * q, py - 2 * q, 1.7 * q * (pr / 5.5 / q), 0, Math.PI * 2); ctx.fill();
     // веко
     ctx.fillStyle = lidColor;
     ctx.fillRect(cx - r - 1, cy - r - 1, 2 * r + 2, lidY - (cy - r) + 1);
@@ -530,6 +551,141 @@ function drawTongue(ctx, t, tiny, p0 = [56, 74], thick = 1) {
     ctx.fillStyle = 'rgba(255,255,255,.35)';
     ctx.beginPath(); ctx.arc(end[0] - 1.3, end[1] - 1.3, r * 0.3, 0, Math.PI * 2); ctx.fill();
   }
+}
+
+// --- безделье: лапка, горловой мешок, водоросль, капелька, пузырь ---
+
+// Левая передняя лапка поднимается вдоль бока к бугорку глаза; t — насколько поднята.
+function drawPaw(ctx, lw, P, t) {
+  const e = smooth(t);
+  const shoulder = [15, 90];
+  const elbow = [15 - 11 * e, 89 - 20 * e];
+  const hand = [14 - 1.5 * e, 92 - 44 * e];
+  const limb = () => {
+    ctx.beginPath();
+    ctx.moveTo(...shoulder);
+    ctx.quadraticCurveTo(elbow[0], elbow[1], hand[0], hand[1]);
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw(0, 11);
+  limb(); ctx.stroke();
+  ctx.strokeStyle = P.lid;
+  ctx.lineWidth = lw(0, 6.2);
+  limb(); ctx.stroke();
+  // три пальца-подушечки веером вверх
+  const toes = [[-4.2, -2.6], [-0.6, -4.8], [3.2, -3.4]];
+  ctx.lineWidth = lw(0, 1.8);
+  for (const [dx, dy] of toes) {
+    ctx.fillStyle = P.lid;
+    ctx.beginPath(); ctx.arc(hand[0] + dx, hand[1] + dy, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.stroke();
+  }
+  ctx.fillStyle = P.lid;
+  ctx.beginPath(); ctx.arc(hand[0], hand[1], 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// Горловой мешок: светлый пузырь под ртом, растёт с s.
+function drawSac(ctx, tiny, lw, P, s) {
+  const cx = 51, cy = 86.5, rx = 5 + 15 * s, ry = 2 + 8.5 * s;
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw(4, 2.2);
+  ctx.stroke();
+  if (tiny) { ctx.fillStyle = P.belly; ctx.fill(); ctx.restore(); return; }
+  const g = ctx.createRadialGradient(cx - rx * 0.3, cy - ry * 0.4, 1, cx, cy, rx);
+  g.addColorStop(0, '#f4efd8');
+  g.addColorStop(1, P.belly);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // складки растянутой кожи и блик
+  ctx.strokeStyle = 'rgba(29,38,22,.25)';
+  ctx.lineWidth = 1;
+  for (const k of [-0.45, 0, 0.45]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + rx * k, cy - ry * 0.75);
+    ctx.quadraticCurveTo(cx + rx * k * 1.15, cy, cx + rx * k, cy + ry * 0.75);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.beginPath(); ctx.ellipse(cx - rx * 0.4, cy - ry * 0.35, rx * 0.18, ry * 0.18, -0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// Водоросль вместо головного убора: комок между бугорками и пряди, свисающие по бокам.
+// (cx, top) — середина комка, s — масштаб.
+function drawSeaweed(ctx, tiny, lw, cx, top, s) {
+  const DARK = '#2f5d2c', LIGHT = '#4f8a3f';
+  ctx.save();
+  ctx.translate(cx, top);
+  ctx.scale(s, s);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const strands = tiny
+    ? [[[-14, 2], [-4, -8], [12, -4], [16, 6]]]
+    : [
+        [[-4, -2], [-14, -8], [-22, 2], [-27, 12]],
+        [[2, -3], [10, -10], [22, -2], [28, 8]],
+        [[0, -1], [4, 6], [-2, 10], [3, 17]],
+        [[-6, -3], [-2, -14], [6, -16], [10, -11]],
+      ];
+  const path = (p) => { ctx.beginPath(); ctx.moveTo(...p[0]); ctx.bezierCurveTo(...p[1], ...p[2], ...p[3]); };
+  const w = tiny ? 7 : 4.2;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = (w + lw(4, 2.4)) / s;
+  for (const p of strands) { path(p); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, -3, tiny ? 12 : 10, tiny ? 6 : 5, 0, 0, Math.PI * 2); ctx.stroke();
+  strands.forEach((p, i) => { ctx.strokeStyle = i % 2 ? LIGHT : DARK; ctx.lineWidth = w / s; path(p); ctx.stroke(); });
+  ctx.fillStyle = DARK;
+  ctx.beginPath(); ctx.ellipse(0, -3, tiny ? 12 : 10, tiny ? 6 : 5, 0, 0, Math.PI * 2); ctx.fill();
+  if (!tiny) {
+    ctx.strokeStyle = LIGHT;
+    ctx.lineWidth = 1.4 / s;
+    ctx.beginPath(); ctx.moveTo(-7, -4); ctx.quadraticCurveTo(0, -7, 7, -3); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.beginPath(); ctx.ellipse(-4, -5.5, 2.4, 1, -0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Капелька остриём вверх, (x, y) — центр круглой части.
+function drawDroplet(ctx, lw, x, y, s) {
+  const r = 3.6 * s;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x, y - r * 2.3);
+  ctx.quadraticCurveTo(x + r * 0.9, y - r * 0.9, x + r, y);
+  ctx.arc(x, y, r, 0, Math.PI);
+  ctx.quadraticCurveTo(x - r * 0.9, y - r * 0.9, x, y - r * 2.3);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(176,218,238,.92)';
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw(0, 1.6);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.2, r * 0.28, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// Пузырь у левого уголка рта (mx, my); b — размер 0..1.
+function drawBubble(ctx, mx, my, b, s) {
+  const r = (2.5 + 9.5 * b) * s;
+  const x = mx - r * 0.75, y = my - r * 0.15;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(220,240,248,.5)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(29,38,22,.75)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(x, y, r * 0.65, -2.6, -1.7); ctx.stroke();
+  ctx.restore();
 }
 
 // Котелок: компактный, сидит в ложбинке между бугорками глаз.
