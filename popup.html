@@ -6,17 +6,29 @@
 </head>
 <body>
   <main>
-    <canvas id="frog" width="200" height="200"></canvas>
+    <button id="options" class="gear" data-i18n-title="popup_options" aria-label="Options">&#9881;</button>
+    <div class="stage">
+      <canvas id="weather" width="200" height="200" aria-hidden="true"></canvas>
+      <canvas id="frog" width="200" height="200"></canvas>
+    </div>
     <p id="status"></p>
     <ul class="bars">
       <li><span data-i18n="satiety"></span><meter id="satiety" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
       <li><span data-i18n="mood"></span><meter id="mood" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
       <li><span data-i18n="energy"></span><meter id="energy" min="0" max="100" low="25" high="60" optimum="100"></meter></li>
     </ul>
+    <p id="cosmetic"></p>
     <div class="buttons">
       <button id="feed" data-i18n="feed"></button>
       <button id="pet" data-i18n="pet"></button>
       <button id="toggleSleep"></button>
+    </div>
+    <div class="focus">
+      <button id="startFocus" data-i18n="popup_focus_start"></button>
+      <div id="focusRun" hidden>
+        <span id="focusTimer">25:00</span>
+        <button id="stopFocus" data-i18n="popup_focus_stop"></button>
+      </div>
     </div>
     <footer id="stats"></footer>
   </main>

@@ -1,0 +1,93 @@
+:root {
+  --ink: #1d2616;
+  --muted: rgba(29, 38, 22, .55);
+  --bar-bg: rgba(29, 38, 22, .12);
+  --bar: #5f7f40;
+  --bar-low: #c0392b;
+  --water-top: #dcebe0;
+  --water-bottom: #9cc2b2;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e3e8d6;
+    --muted: rgba(227, 232, 214, .5);
+    --bar-bg: rgba(227, 232, 214, .12);
+    --bar: #8fae68;
+    --bar-low: #e0705f;
+    --water-top: #0c151c;
+    --water-bottom: #16282c;
+    color-scheme: dark;
+  }
+}
+
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  background: linear-gradient(var(--water-top), var(--water-bottom));
+  color: var(--ink);
+  font: 14px/1.4 system-ui, sans-serif;
+  user-select: none;
+}
+/* пока не прочитали настройки — ничего не показываем, чтобы лягушка не мигнула зря */
+body.pending > *, body.off > :not(#off) { visibility: hidden; }
+
+canvas { position: fixed; display: block; }
+#pond, #fx { inset: 0; width: 100vw; height: 100vh; }
+#fx { pointer-events: none; z-index: 3; }
+#frog { z-index: 2; cursor: pointer; }
+
+#focus {
+  position: fixed;
+  left: 0; right: 0; top: 4vh;
+  text-align: center;
+  font-size: min(12vh, 14vw);
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  opacity: .22;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#clock {
+  position: fixed;
+  top: 18px; right: 24px;
+  font-size: 22px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  z-index: 4;
+}
+
+#hud {
+  position: fixed;
+  left: 50%; bottom: 22px;
+  transform: translateX(-50%);
+  width: min(420px, 90vw);
+  text-align: center;
+  z-index: 4;
+}
+#status { margin: 0 0 8px; color: var(--muted); min-height: 1.4em; }
+.bars { display: flex; gap: 10px; justify-content: center; }
+.bar {
+  flex: 0 1 90px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--bar-bg);
+  overflow: hidden;
+}
+.bar i { display: block; height: 100%; width: 0; background: var(--bar); transition: width .6s; }
+.bar.low i { background: var(--bar-low); }
+
+#settings {
+  position: fixed;
+  right: 18px; bottom: 18px;
+  color: var(--muted);
+  opacity: .5;
+  z-index: 4;
+}
+#settings:hover { opacity: 1; }
+
+#off { position: fixed; right: 18px; bottom: 14px; font-size: 12px; }
+#off a { color: var(--muted); }
+body.off { background: none; }
