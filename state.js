@@ -2,7 +2,7 @@
 // и при каждом обращении пересчитываем, сколько «прожито» с прошлого раза.
 // Так устроен MV3 (service worker засыпает), и так же работал оригинальный тамагочи.
 
-import { stageFor, PALETTES, seasonFor } from './frog.js';
+import { stageFor, PALETTES } from './frog.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -61,7 +61,6 @@ export function newState(now = Date.now()) {
     night: isNight(now),
     grown: false,      // true — лягушка из версии до 0.3, растить её заново не надо
     zombies: 0, log: {},
-    name: '',          // '' — UI показывает «Лягушка»/«Frog» из локали
     family: newFamily(),
   };
 }
@@ -163,7 +162,6 @@ export function importState(raw, now = Date.now()) {
   s.focusDone = Math.max(0, Math.floor(s.focusDone));
   s.zombies = Math.max(0, Math.floor(s.zombies));
   s.tabs = Math.max(1, Math.floor(s.tabs));
-  s.name = cleanName(s.name);
   // дневник: только записи вида YYYY-MM-DD с числами
   if (raw.log && typeof raw.log === 'object' && !Array.isArray(raw.log)) {
     for (const [k, e] of Object.entries(raw.log)) {
@@ -294,10 +292,6 @@ export const actions = {
     return bump({ ...s, eaten: s.eaten + 1, satiety: clamp(s.satiety + 3), mood: clamp(s.mood + 1) }, 'eaten');
   },
   // съела n вкладок-зомби разом (закрывает их background)
-  // имя основной лягушки: без управляющих/невидимых символов, до 20
-  rename(s, name) {
-    return { ...s, name: cleanName(name) };
-  },
   eatZombies(s, n = 0) {
     if (!(n > 0)) return { ...s, reaction: null };
     return bump({
@@ -314,7 +308,6 @@ export const actions = {
 // Какую фразу показать (ключ из _locales).
 export function statusKey(s, now = Date.now()) {
   if (s.asleep) return 'status_sleeping';
-  if (seasonFor(now, s).holiday === 'birthday') return 'status_birthday';
   if (s.reproachUntil && s.reproachUntil > now) return 'status_reproach';
   if (inFocus(s, now)) return 'status_focus';
   if (s.focusDoneAt && now - s.focusDoneAt < FOCUS_DONE_SHOW && now >= s.focusDoneAt) return 'status_focus_done';
@@ -373,9 +366,6 @@ export const PARTNER_PALETTES = ['rose', 'sky', 'sand'];
 export const GIFT_PREFIX = 'FROG1.';
 const GIFT_MAX_LEN = 600;
 const FROM_MAX = 24;
-export const NAME_MAX = 20;
-export const ALBUM_MAX = 200;
-const ALBUM_KINDS = ['released', 'gifted', 'guest', 'partner'];
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 
 export function newFamily() {
@@ -383,7 +373,6 @@ export function newFamily() {
     care: { day: null, streak: 0 },
     partner: null, clutch: null, brood: [], guests: [],
     lastClutchAt: null, released: 0, gifted: 0, acceptedIds: [],
-    album: [],
   };
 }
 
@@ -397,69 +386,11 @@ function mix(n) {
 }
 
 // Подпись дарителя: строка, без управляющих символов, до 24 символов.
-export function cleanFrom(v, max = FROM_MAX) {
+export function cleanFrom(v) {
   if (typeof v !== 'string') return '';
   // eslint-disable-next-line no-control-regex
   return [...v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim()]
-    .slice(0, max).join('').trim();
-}
-export const cleanName = (v) => cleanFrom(v, NAME_MAX);
-
-// ---- Имена. Храним не строку, а nameSeed (число): UI берёт nameOf(member, lang),
-// так имя одно и то же между перезапусками и переводится вместе с интерфейсом.
-// name (строка) — только если имя пришло явно (например, в коде подарка).
-export const NAMES = {
-  ru: ['Бульк', 'Кваська', 'Пузырь', 'Тина', 'Ряска', 'Капелька', 'Лужок', 'Камыш', 'Листик', 'Пупырка',
-    'Квак', 'Росинка', 'Тиша', 'Плюх', 'Шлёп', 'Ириска', 'Буся', 'Желудь', 'Кувшинка', 'Брызга',
-    'Тучка', 'Мятка', 'Огурчик', 'Изюмка', 'Пушинка', 'Ватрушка', 'Бублик', 'Сырник', 'Шуршик', 'Кексик',
-    'Мармелад', 'Фасолька', 'Горошинка', 'Тыковка', 'Пряник'],
-  en: ['Bloop', 'Puddle', 'Ribbit', 'Moss', 'Pebble', 'Lily', 'Dewdrop', 'Splash', 'Twig', 'Clover',
-    'Bubbles', 'Muddy', 'Sprout', 'Pickle', 'Noodle', 'Biscuit', 'Fern', 'Mochi', 'Beanie', 'Croak',
-    'Wobble', 'Pip', 'Button', 'Marsh', 'Drizzle', 'Hopper', 'Nugget', 'Basil', 'Toffee', 'Squish',
-    'Peanut', 'Reed', 'Minnow', 'Pudding', 'Waffle'],
-};
-
-// Детерминированное зерно имени из строки (id): FNV-1a + mix.
-// id лягушонка одинаков у дарителя и получателя — и имя по умолчанию тоже.
-export function seedFrom(str) {
-  let h = 0x811c9dc5;
-  for (const ch of String(str)) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
-  return mix(h);
-}
-const isSeed = (v) => Number.isInteger(v) && v >= 0 && v <= 0xffffffff;
-
-export function nameOf(member, lang = 'en') {
-  if (!member || typeof member !== 'object') return '';
-  const own = cleanName(member.name);
-  if (own) return own;
-  const list = NAMES[String(lang).toLowerCase().startsWith('ru') ? 'ru' : 'en'];
-  const seed = isSeed(member.nameSeed) ? member.nameSeed : seedFrom(member.id ?? member.arrivedAt ?? 0);
-  return list[seed % list.length];
-}
-
-// ---- Альбом: кто был в пруду. Старые записи уходят первыми.
-function albumEntry(kind, { id, name, nameSeed, palette, born, at, from, to }) {
-  const e = { id, name: cleanName(name), nameSeed: isSeed(nameSeed) ? nameSeed : seedFrom(id), palette, born, at, kind };
-  if (from) e.from = cleanFrom(from);
-  if (to) e.to = cleanFrom(to);
-  return e;
-}
-const addAlbum = (fam, entry) => [...(fam.album ?? []), entry].slice(-ALBUM_MAX);
-const partnerAlbumId = (p) => `p-${Math.floor(p.arrivedAt).toString(36)}`;
-
-// ---- Обживающийся пруд: декор за фокус и съеденные вкладки (любое из условий).
-export const DECOR = [
-  { key: 'stones', focus: 1 },
-  { key: 'reeds_more', eaten: 30 },
-  { key: 'bloom', focus: 5 },
-  { key: 'snail', eaten: 100 },
-  { key: 'fish', focus: 12 },
-  { key: 'dragonfly_house', eaten: 250 },
-  { key: 'lantern', focus: 25 },
-];
-const decorOpen = (d, s) => (d.focus != null && (s?.focusDone ?? 0) >= d.focus) || (d.eaten != null && (s?.eaten ?? 0) >= d.eaten);
-export function decorFor(s) {
-  return DECOR.filter((d) => decorOpen(d, s)).map((d) => d.key);
+    .slice(0, FROM_MAX).join('').trim();
 }
 
 export function broodStage(m, now = Date.now()) {
@@ -497,7 +428,6 @@ function cleanFamily(raw, now = Date.now()) {
   if (p && typeof p === 'object' && time(p.arrivedAt) && isPalette(p.palette)) {
     const from = cleanFrom(p.from);
     f.partner = { arrivedAt: p.arrivedAt, palette: p.palette, from: from || null };
-    keepName(f.partner, p);
   }
   const cl = raw.clutch;
   if (f.partner && cl && typeof cl === 'object' && time(cl.laidAt) && num(cl.size)) {
@@ -508,7 +438,7 @@ function cleanFamily(raw, now = Date.now()) {
   if (Array.isArray(raw.brood)) {
     for (const m of raw.brood.slice(0, 20)) {
       if (m && typeof m === 'object' && time(m.hatchedAt) && isPalette(m.palette) && uniq(m.id)) {
-        f.brood.push(keepName({ id: m.id, hatchedAt: m.hatchedAt, palette: m.palette }, m));
+        f.brood.push({ id: m.id, hatchedAt: m.hatchedAt, palette: m.palette });
       }
     }
   }
@@ -516,7 +446,7 @@ function cleanFamily(raw, now = Date.now()) {
     for (const g of raw.guests) {
       if (f.guests.length >= GUESTS_MAX) break;
       if (g && typeof g === 'object' && time(g.arrivedAt) && num(g.born) && g.born > 0 && isPalette(g.palette) && uniq(g.id)) {
-        f.guests.push(keepName({ id: g.id, arrivedAt: g.arrivedAt, palette: g.palette, from: cleanFrom(g.from), born: Math.min(g.born, g.arrivedAt) }, g));
+        f.guests.push({ id: g.id, arrivedAt: g.arrivedAt, palette: g.palette, from: cleanFrom(g.from), born: Math.min(g.born, g.arrivedAt) });
       }
     }
   }
@@ -525,28 +455,7 @@ function cleanFamily(raw, now = Date.now()) {
   if (Array.isArray(raw.acceptedIds)) {
     f.acceptedIds = [...new Set(raw.acceptedIds.filter((id) => typeof id === 'string' && ID_RE.test(id)))].slice(-ACCEPTED_MAX);
   }
-  if (Array.isArray(raw.album)) {
-    for (const e of raw.album.slice(-ALBUM_MAX)) {
-      if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !ID_RE.test(e.id) || !ALBUM_KINDS.includes(e.kind)) continue;
-      if (!isPalette(e.palette) || !time(e.at) || !num(e.born) || e.born <= 0) continue;
-      f.album.push(albumEntry(e.kind, { ...e, born: Math.min(e.born, e.at) }));
-    }
-  }
   return f;
-}
-
-// name/nameSeed переносим, только если они есть и годные (недостающие выдаст familyTick).
-function keepName(dst, src) {
-  if (isSeed(src.nameSeed)) dst.nameSeed = src.nameSeed;
-  const name = cleanName(src.name);
-  if (name || 'nameSeed' in dst) dst.name = name;
-  return dst;
-}
-
-// Миграция: старым членам семьи без nameSeed — детерминированное зерно.
-function withSeed(m, seed) {
-  if (isSeed(m.nameSeed) && typeof m.name === 'string') return m;
-  return { ...m, name: typeof m.name === 'string' ? m.name : '', nameSeed: isSeed(m.nameSeed) ? m.nameSeed : seed };
 }
 
 // Пропущенные дни между проверками заботы.
@@ -580,12 +489,7 @@ function nextEvent(s, fam, now) {
 
 export function familyTick(s, now = Date.now()) {
   let fam = { ...newFamily(), ...(s.family && typeof s.family === 'object' ? s.family : {}) };
-  fam = { ...fam, care: { ...newFamily().care, ...fam.care }, brood: [...(fam.brood ?? [])], guests: [...(fam.guests ?? [])],
-    album: Array.isArray(fam.album) ? fam.album : [] };
-  // 0. имена: старым без nameSeed — выдаём (до событий: уходящие уносят имя в альбом)
-  fam.brood = fam.brood.map((m) => withSeed(m, seedFrom(m.id)));
-  fam.guests = fam.guests.map((g) => withSeed(g, seedFrom(g.id)));
-  if (fam.partner) fam.partner = withSeed(fam.partner, mix(fam.partner.arrivedAt));
+  fam = { ...fam, care: { ...newFamily().care, ...fam.care }, brood: [...(fam.brood ?? [])], guests: [...(fam.guests ?? [])] };
   let out = s;
   const before = JSON.stringify(s.family);
 
@@ -596,8 +500,7 @@ export function familyTick(s, now = Date.now()) {
     if (ev.kind === 'pair') {
       const g = fam.guests[ev.i];
       fam.guests.splice(ev.i, 1);
-      fam.partner = { arrivedAt: ev.at, palette: g.palette, from: g.from || null, name: g.name, nameSeed: g.nameSeed };
-      fam.album = addAlbum(fam, albumEntry('partner', { ...g, at: ev.at }));
+      fam.partner = { arrivedAt: ev.at, palette: g.palette, from: g.from || null };
     } else if (ev.kind === 'lay') {
       fam.clutch = { laidAt: ev.at, size: 3 + (mix(ev.at) % 3) };
     } else if (ev.kind === 'hatch') {
@@ -606,16 +509,13 @@ export function familyTick(s, now = Date.now()) {
       for (let i = 0; i < size; i++) {
         // половина в маму, половина в папу — как выпадет
         const palette = mix(laidAt + i * 7919) % 2 ? fam.partner.palette : 'green';
-        const id = `${laidAt.toString(36)}-${i}`;
-        fam.brood.push({ id, hatchedAt, palette, name: '', nameSeed: seedFrom(id) });
+        fam.brood.push({ id: `${laidAt.toString(36)}-${i}`, hatchedAt, palette });
       }
       fam.clutch = null;
       fam.lastClutchAt = laidAt;
     } else if (ev.kind === 'leave') {
-      const m = fam.brood.find((x) => x.id === ev.id);
-      fam.brood = fam.brood.filter((x) => x !== m);
+      fam.brood = fam.brood.filter((m) => m.id !== ev.id);
       fam.released += 1;
-      fam.album = addAlbum(fam, albumEntry('released', { ...m, born: m.hatchedAt, at: ev.at }));
       out = withDay(out, now, dayKey(ev.at), (e) => { e.released += 1; });
     }
   }
@@ -630,8 +530,7 @@ export function familyTick(s, now = Date.now()) {
 
   // 3. пара за заботу
   if (!fam.partner && fam.care.streak >= CARE_DAYS && stageFor(s, now) === 'adult') {
-    fam.partner = { arrivedAt: now, palette: PARTNER_PALETTES[mix(now) % PARTNER_PALETTES.length], from: null, name: '', nameSeed: mix(now) };
-    fam.album = addAlbum(fam, albumEntry('partner', { ...fam.partner, id: partnerAlbumId(fam.partner), born: now, at: now }));
+    fam.partner = { arrivedAt: now, palette: PARTNER_PALETTES[mix(now) % PARTNER_PALETTES.length], from: null };
   }
 
   if (JSON.stringify(fam) === before && out === s) return s;
@@ -650,12 +549,8 @@ function b64urlDecode(str) {
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-// name — необязательное (до 20): без него получатель выведет то же имя из id.
-export function encodeGift({ id, palette, born, from, name }) {
-  const o = { v: 1, id, palette, born, from: cleanFrom(from) };
-  const n = cleanName(name);
-  if (n) o.name = n;
-  return GIFT_PREFIX + b64urlEncode(JSON.stringify(o));
+export function encodeGift({ id, palette, born, from }) {
+  return GIFT_PREFIX + b64urlEncode(JSON.stringify({ v: 1, id, palette, born, from: cleanFrom(from) }));
 }
 
 export function decodeGift(code) {
@@ -670,24 +565,21 @@ export function decodeGift(code) {
     if (typeof o.id !== 'string' || !ID_RE.test(o.id)) return null;
     if (!isPalette(o.palette) || !num(o.born) || o.born <= 0) return null;
     if (o.from != null && typeof o.from !== 'string') return null;
-    if (o.name != null && typeof o.name !== 'string') return null;
-    return { v: 1, id: o.id, palette: o.palette, born: o.born, from: cleanFrom(o.from), name: cleanName(o.name) };
+    return { v: 1, id: o.id, palette: o.palette, born: o.born, from: cleanFrom(o.from) };
   } catch {
     return null;
   }
 }
 
 // Подарить лягушонка из своего выводка. { state, gift } или { state, error }.
-// to — необязательное «кому» (только для альбома, в код не попадает).
-export function giftFroglet(s, id, from, now = Date.now(), to = '') {
+export function giftFroglet(s, id, from, now = Date.now()) {
   const fam = s.family ?? newFamily();
   const m = (fam.brood ?? []).find((x) => x.id === id);
   if (!m || !canGift(m, now)) return { state: s, error: 'not_giftable' };
-  const gift = encodeGift({ id: m.id, palette: m.palette, born: m.hatchedAt, from, name: m.name });
-  const entry = albumEntry('gifted', { ...m, born: m.hatchedAt, at: now, to: cleanFrom(to) });
+  const gift = encodeGift({ id: m.id, palette: m.palette, born: m.hatchedAt, from });
   const state = withDay({
     ...s,
-    family: { ...fam, brood: fam.brood.filter((x) => x !== m), gifted: (fam.gifted ?? 0) + 1, album: addAlbum(fam, entry) },
+    family: { ...fam, brood: fam.brood.filter((x) => x !== m), gifted: (fam.gifted ?? 0) + 1 },
   }, now, dayKey(now), (e) => { e.gifted += 1; });
   return { state, gift };
 }
@@ -700,13 +592,11 @@ export function acceptGift(s, code, now = Date.now()) {
   const known = [...(fam.acceptedIds ?? []), ...(fam.guests ?? []).map((x) => x.id)];
   if (known.includes(g.id)) return { state: s, error: 'duplicate' };
   if ((fam.guests ?? []).length >= GUESTS_MAX) return { state: s, error: 'full' };
-  const guest = { id: g.id, arrivedAt: now, palette: g.palette, from: g.from, born: Math.min(g.born, now), name: g.name, nameSeed: seedFrom(g.id) };
-  const entry = albumEntry('guest', { ...guest, at: now });
+  const guest = { id: g.id, arrivedAt: now, palette: g.palette, from: g.from, born: Math.min(g.born, now) };
   return {
     state: {
       ...s,
-      family: { ...fam, guests: [...(fam.guests ?? []), guest], acceptedIds: [...(fam.acceptedIds ?? []), g.id].slice(-ACCEPTED_MAX),
-        album: addAlbum(fam, entry) },
+      family: { ...fam, guests: [...(fam.guests ?? []), guest], acceptedIds: [...(fam.acceptedIds ?? []), g.id].slice(-ACCEPTED_MAX) },
     },
   };
 }

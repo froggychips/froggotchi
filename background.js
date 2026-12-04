@@ -5,7 +5,7 @@ import {
 import { drawFrog, faceFor } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
-const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift', 'rename'];
+const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift'];
 
 // Все записи состояния идут через эту очередь, чтобы закрытие вкладки
 // и клик в попапе не затёрли друг друга.
@@ -177,7 +177,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     const out = {};
     update((s) => {
       const r = type === 'giftFroglet'
-        ? giftFroglet(s, msg.id, msg.from, s.last, msg.to)
+        ? giftFroglet(s, msg.id, msg.from, s.last)
         : acceptGift(s, msg.code, s.last);
       Object.assign(out, r);
       return r.state;
@@ -193,10 +193,6 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       reply(s);
       if (out.n > 0) tongue(); // одна анимация на всю пачку
     });
-    return true;
-  }
-  if (type === 'rename') {
-    update((s) => actions.rename(s, msg.name)).then(reply);
     return true;
   }
   const act = type === 'get' ? null : actions[type];

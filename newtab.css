@@ -159,22 +159,3 @@ body.off { background: none; }
 #gift button.primary { background: var(--bar); color: var(--on-bar); }
 #gift button:disabled { opacity: .5; cursor: default; }
 #gift-error { color: var(--bar-low); }
-
-/* ---------- фон пруда: динамик рядом с шестерёнкой ---------- */
-#ambient {
-  position: fixed;
-  right: 46px; bottom: 16px;
-  z-index: 4;
-  padding: 2px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  opacity: .5;
-  line-height: 0;
-  cursor: pointer;
-}
-#ambient[hidden] { display: none; }
-#ambient:not(.muted) { opacity: .75; }
-#ambient:hover, #ambient:focus-visible { opacity: 1; }
-#ambient:focus-visible { outline: 1px solid var(--bar); outline-offset: 2px; border-radius: 4px; }
-#ambient.muted .ic-on, #ambient:not(.muted) .ic-off { display: none; }
