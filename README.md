@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Froggotchi — a sleepy frog tamagotchi for Chrome that eats the tabs you close" width="100%">
+  <img src="docs/banner.png" alt="Froggotchi — a sleepy frog tamagotchi for Chrome that eats the tabs you close and writes letters to friends" width="100%">
 </p>
 
 <p align="center">
