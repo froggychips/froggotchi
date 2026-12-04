@@ -373,5 +373,194 @@
   },
   "gift_error": {
     "message": "The gift didn't wrap. The froglet stays home."
+  },
+  "status_birthday": {
+    "message": "It's my birthday. Cake first, nap second. Probably."
+  },
+  "frog_default_name": {
+    "message": "Frog"
+  },
+  "popup_rename_hint": {
+    "message": "Click to rename"
+  },
+  "popup_album": {
+    "message": "Album"
+  },
+  "popup_family_partner_named": {
+    "message": "partner: $1"
+  },
+  "popup_family_partner_named_from": {
+    "message": "partner: $1 (from $2)"
+  },
+  "popup_family_tadpoles_named": {
+    "message": "tadpoles: $1"
+  },
+  "popup_family_froglets_named": {
+    "message": "froglets: $1"
+  },
+  "popup_family_guests_named": {
+    "message": "guests: $1"
+  },
+  "popup_decor_next": {
+    "message": "Coming to the pond: $1 ($2)"
+  },
+  "popup_decor_need_focus": {
+    "message": "$1 more focus sessions"
+  },
+  "popup_decor_need_eaten": {
+    "message": "$1 more tabs"
+  },
+  "popup_decor_or": {
+    "message": " or "
+  },
+  "popup_decor_all": {
+    "message": "The pond is fully settled. Now we just live here."
+  },
+  "decor_stones": {
+    "message": "stones"
+  },
+  "decor_reeds_more": {
+    "message": "more reeds"
+  },
+  "decor_bloom": {
+    "message": "a blooming lily"
+  },
+  "decor_snail": {
+    "message": "a snail"
+  },
+  "decor_fish": {
+    "message": "a fish"
+  },
+  "decor_dragonfly_house": {
+    "message": "a dragonfly"
+  },
+  "decor_lantern": {
+    "message": "a paper lantern"
+  },
+  "album_title": {
+    "message": "Pond album"
+  },
+  "album_subtitle": {
+    "message": "Everyone who has ever been here."
+  },
+  "album_count": {
+    "message": "In the album: $1"
+  },
+  "album_empty": {
+    "message": "Nothing here yet."
+  },
+  "album_empty_hint": {
+    "message": "Froglets who left for the big world or were gifted, guests and partners will show up here. The frog is waiting. Eyes closed."
+  },
+  "album_kind_released": {
+    "message": "left"
+  },
+  "album_kind_gifted": {
+    "message": "gifted"
+  },
+  "album_kind_guest": {
+    "message": "guest"
+  },
+  "album_kind_partner": {
+    "message": "partner"
+  },
+  "album_released": {
+    "message": "Left for the big world $1"
+  },
+  "album_gifted": {
+    "message": "Gifted to a friend $1"
+  },
+  "album_gifted_to": {
+    "message": "Gifted $1 · to $2"
+  },
+  "album_guest": {
+    "message": "Came to stay $1"
+  },
+  "album_guest_from": {
+    "message": "Guest from $1 · $2"
+  },
+  "album_partner": {
+    "message": "A partner swam in $1"
+  },
+  "album_partner_from": {
+    "message": "Partner from $1 · $2"
+  },
+  "album_born": {
+    "message": "hatched $1"
+  },
+  "options_name": {
+    "message": "Frog's name"
+  },
+  "options_name_save": {
+    "message": "Save"
+  },
+  "options_name_hint": {
+    "message": "Up to 20 characters. Leave it empty and she's just \"Frog\". She won't mind. Probably."
+  },
+  "options_ambient": {
+    "message": "Quiet pond sounds"
+  },
+  "options_ambient_hint": {
+    "message": "Background sound on the new tab: rain, a frog chorus or wind. It never starts on its own — press the speaker in the corner of the pond."
+  },
+  "options_ambient_off": {
+    "message": "Off"
+  },
+  "options_ambient_auto": {
+    "message": "Auto"
+  },
+  "options_ambient_rain": {
+    "message": "Rain"
+  },
+  "options_ambient_chorus": {
+    "message": "Chorus"
+  },
+  "options_ambient_wind": {
+    "message": "Wind"
+  },
+  "options_ambient_off_hint": {
+    "message": "Silence. The frog approves."
+  },
+  "options_ambient_auto_hint": {
+    "message": "Chorus in the evening and at night, rain during focus, wind the rest of the time."
+  },
+  "options_ambient_rain_hint": {
+    "message": "Light rain and the odd drop on the lily pads."
+  },
+  "options_ambient_chorus_hint": {
+    "message": "Frogs singing somewhere far away. Not this one — this one's asleep."
+  },
+  "options_ambient_wind_hint": {
+    "message": "Wind in the reeds. Slow wind."
+  },
+  "options_ambient_volume": {
+    "message": "Volume"
+  },
+  "options_ambient_listen": {
+    "message": "Listen 5 s"
+  },
+  "options_ambient_stop": {
+    "message": "Stop"
+  },
+  "options_ambient_unavailable": {
+    "message": "Couldn't start the sound. Try again."
+  },
+  "options_album": {
+    "message": "Album"
+  },
+  "options_album_hint": {
+    "message": "Everyone who has been in the pond: froglets who left or were gifted, guests, partners."
+  },
+  "options_album_open": {
+    "message": "Open album"
+  },
+  "gift_to_label": {
+    "message": "To (optional)"
+  },
+  "newtab_ambient_play": {
+    "message": "Turn on the pond sounds (M)"
+  },
+  "newtab_ambient_mute": {
+    "message": "Mute the pond (M)"
   }
 }

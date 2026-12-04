@@ -34,6 +34,12 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
     <td width="34%"><img src="docs/popup.png" alt="Toolbar popup with stats, weather and focus button"></td>
     <td><img src="docs/newtab-night.png" alt="Catching a fly with the tongue at night"><br><img src="docs/newtab-winter.png" alt="Winter pond with snow, reeds and string lights"></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/birthday.png" alt="Birthday on the pond: party hats, a cake with candles and confetti" width="49%"> <img src="docs/decor.png" alt="A fully settled pond: stones, lantern, snail, blooming lily, fish and dragonfly" width="49%"></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/album.png" alt="The pond album" width="60%"></td>
+  </tr>
 </table>
 
 ## Features
@@ -66,6 +72,13 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - Take good care of it for 3 days and **a partner swims over**. Then come **eggs → tadpoles → froglets**, who hop off into the wide world.
 - **Gift a froglet to a friend** as a code or a `.froggo` file. Only froglets from your own brood — never the main frog. It settles on a little lily pad in your friend's pond and may grow up to become their frog's partner.
 
+### 🏡 A pond that comes alive
+- **Names.** Name your frog; partners and froglets get cute names of their own (*Bloop*, *Puddle*, *Moss*…), and a gifted froglet keeps its name in your friend's pond.
+- **The pond gets cozier** as you focus and eat tabs: stones, a blooming water lily, a snail, a fish under the surface, a dragonfly on the reeds, a paper lantern that glows at night.
+- **Album** — everyone who ever lived in the pond: froglets who left or were gifted, guests, partners.
+- **Quiet pond sounds** — rain, a distant frog chorus or wind in the reeds, synthesized on the fly. Off by default; a speaker button (or **M**) on the new tab mutes it instantly.
+- **Holidays**: a witch hat and pumpkins at Halloween, flowers and petals in spring, and a **birthday cake** with candles — every month during the frog's first year, then once a year.
+
 ### 🎩 Little extras
 - **Outfits** for tabs eaten: a hat at 50, a crown at 200, glasses at 500.
 - A **weekly diary**: tabs eaten, flies caught, focus sessions, when the frog usually falls asleep.
@@ -85,7 +98,9 @@ Froggotchi isn't in the Chrome Web Store (yet) — it's a toy. Installing takes 
 3. Click **Load unpacked** and pick the `froggotchi` folder.
 4. Pin the frog to the toolbar and open a new tab. 🐸
 
-To update: `git pull`, then press ⟳ on the extension card.
+Or grab the zip from the [latest release](https://github.com/froggychips/froggotchi/releases/latest), unzip it and load that folder.
+
+To update: `git pull` (or download the new zip), then press ⟳ on the extension card.
 
 ## Privacy
 
@@ -114,7 +129,7 @@ Ideas, bug reports and frog puns are welcome in [Issues](https://github.com/frog
 
 ## По‑русски
 
-**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
+**Froggotchi** — тамагочи‑лягушка для Chrome. Сонная лягушка живёт в панели браузера и на новой вкладке, ест закрытые вкладки, засыпает, когда блокируешь экран, сидит с тобой 25 минут в режиме фокуса, растёт из головастика, со временем заводит семью, а лягушонка можно подарить другу. У всех есть имена, пруд постепенно обживается (камни, улитка, рыбка, фонарик), есть альбом, тихие звуки пруда с кнопкой заглушения и праздники — от Хэллоуина до дня рождения лягушки с тортиком. Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions`.
 
 ## License
 

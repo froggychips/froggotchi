@@ -25,6 +25,15 @@ document.querySelectorAll('[data-i18n-title]').forEach((el) => {
 });
 
 const HOUR = 3600000;
+const lang = (chrome.i18n.getUILanguage?.() || '').startsWith('ru') ? 'ru' : 'en';
+// имя члена семьи: nameOf из state.js; если его ещё нет — заданное имя или пусто
+const nameOf = (m) => {
+  if (!m) return '';
+  try {
+    if (typeof stateMod.nameOf === 'function') return stateMod.nameOf(m, lang) || '';
+  } catch { /* старая форма записи — без имени */ }
+  return typeof m.name === 'string' ? m.name : '';
+};
 const GROW_AT = { tadpole: 24 * HOUR, froglet: 60 * HOUR }; // по контракту: стадии от born
 
 // звук — украшение: если что-то не так, попап не ломаем
@@ -48,7 +57,8 @@ function show(s) {
   // укор, фокус и прочее statusKey решает сам
   $('status').textContent = flash && performance.now() < flash.until ? t(flash.key)
     : annoyed ? t('status_annoyed') : t(statusKey(s), [String(s.tabs), String(TAB_LIMIT)]);
-  season = seasonFor(Date.now());
+  season = seasonFor(Date.now(), s);
+  showName(s);
   $('toggleSleep').textContent = t(s.asleep ? 'wake' : 'sleep');
   $('feed').disabled = s.asleep;
   $('pet').disabled = s.asleep || inFocus(s); // в фокусе она дремлет — не трогаем
@@ -61,6 +71,54 @@ function show(s) {
   showZombies(s);
   if (!$('diary').hidden) showDiary(s);
 }
+
+// ---- имя: над статусом, клик — правка на месте ----
+
+const frogName = (s) => (typeof s?.name === 'string' && s.name.trim()) || t('frog_default_name');
+let editingName = false;
+
+function showName(s) {
+  if (editingName) return; // не перебивать набор ежесекундным show()
+  $('frogName').textContent = frogName(s);
+}
+
+function startRename() {
+  if (!state || editingName) return;
+  editingName = true;
+  const input = $('nameInput');
+  input.value = state.name || '';
+  input.placeholder = t('frog_default_name');
+  $('frogName').hidden = true;
+  input.hidden = false;
+  input.focus();
+  input.select();
+}
+
+async function endRename(save) {
+  if (!editingName) return;
+  editingName = false;
+  const input = $('nameInput');
+  const name = input.value.trim().slice(0, 20);
+  input.hidden = true;
+  $('frogName').hidden = false;
+  if (save && state && name !== (state.name || '')) {
+    $('frogName').textContent = name || t('frog_default_name'); // сразу, не дожидаясь фона
+    try {
+      const s = await chrome.runtime.sendMessage({ type: 'rename', name });
+      if (s && !s.error) show(s);
+    } catch { /* фон спит — имя придёт через storage.onChanged */ }
+  }
+  if (state) showName(state);
+  $('frogName').focus({ preventScroll: true });
+}
+
+$('frogName').onclick = startRename;
+$('nameInput').onkeydown = (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); endRename(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endRename(false); } // Esc не закрывает попап
+};
+// ушли из поля — как Esc: сохраняет только Enter
+$('nameInput').onblur = () => endRename(false);
 
 // вкладки-зомби: давно не открывались
 function showZombies(s) {
@@ -80,7 +138,21 @@ function showCosmetic(s) {
   const next = COSMETICS.find((c) => (s.eaten ?? 0) < c.at);
   $('cosmetic').textContent = next
     ? t('popup_cosmetic_next', [t(`cosmetic_${next.key}`), String(next.at - (s.eaten ?? 0))])
-    : t('popup_cosmetic_all');
+    : decorLine(s) || t('popup_cosmetic_all');
+}
+
+// все наряды собраны — что следующим появится в пруду (DECOR из state.js)
+function decorLine(s) {
+  const DECOR = stateMod.DECOR;
+  if (!Array.isArray(DECOR) || !DECOR.length) return '';
+  let have = [];
+  try { have = typeof stateMod.decorFor === 'function' ? stateMod.decorFor(s) : []; } catch { have = []; }
+  const next = DECOR.find((d) => !have.includes(d.key));
+  if (!next) return t('popup_decor_all');
+  const need = [];
+  if (next.focus) need.push(t('popup_decor_need_focus', [String(Math.max(1, next.focus - (s.focusDone ?? 0)))]));
+  if (next.eaten) need.push(t('popup_decor_need_eaten', [String(Math.max(1, next.eaten - (s.eaten ?? 0)))]));
+  return t('popup_decor_next', [t(`decor_${next.key}`), need.join(t('popup_decor_or'))]);
 }
 
 // ---- семья: пара, икра, головастики, лягушата — одной строкой ----
@@ -109,11 +181,21 @@ function showFamily(s) {
   const froglets = brood.length - tadpoles;
   const guests = fam.guests?.length ?? 0;
   const parts = [];
-  if (fam.partner) parts.push(fam.partner.from ? t('popup_family_partner_from', [fam.partner.from]) : t('popup_family_partner'));
+  if (fam.partner) {
+    const pn = nameOf(fam.partner);
+    if (pn) parts.push(fam.partner.from ? t('popup_family_partner_named_from', [pn, fam.partner.from]) : t('popup_family_partner_named', [pn]));
+    else parts.push(fam.partner.from ? t('popup_family_partner_from', [fam.partner.from]) : t('popup_family_partner'));
+  }
   if (fam.clutch) parts.push(t('popup_family_eggs'));
-  if (tadpoles) parts.push(t('popup_family_tadpoles', [String(tadpoles)]));
-  if (froglets) parts.push(t('popup_family_froglets', [String(froglets)]));
-  if (guests) parts.push(t('popup_family_guests', [String(guests)]));
+  // до трёх — по именам, больше — числом (строка одна и тихая)
+  const named = (list, many, few) => {
+    const names = list.map(nameOf).filter(Boolean);
+    return list.length <= 3 && names.length === list.length ? t(few, [names.join(', ')]) : t(many, [String(list.length)]);
+  };
+  const alive = (fam.brood ?? []).filter((m) => broodStage(m, now) !== 'gone');
+  if (tadpoles) parts.push(named(alive.filter((m) => broodStage(m, now) === 'tadpole'), 'popup_family_tadpoles', 'popup_family_tadpoles_named'));
+  if (froglets) parts.push(named(alive.filter((m) => broodStage(m, now) !== 'tadpole'), 'popup_family_froglets', 'popup_family_froglets_named'));
+  if (guests) parts.push(named(fam.guests, 'popup_family_guests', 'popup_family_guests_named'));
 
   let text = '';
   if (parts.length) text = parts.join(' · ');
@@ -235,6 +317,10 @@ $('eatZombies').onclick = async () => {
   addHearts(3, 1200);
 };
 $('diaryBtn').onclick = toggleDiary;
+$('albumBtn').onclick = () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('album.html') });
+  window.close();
+};
 $('visit').onclick = visit;
 $('pet').onclick = pet;
 $('toggleSleep').onclick = () => send('toggleSleep');

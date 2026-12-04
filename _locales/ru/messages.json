@@ -373,5 +373,194 @@
   },
   "gift_error": {
     "message": "Подарок не завернулся. Лягушонок остаётся дома."
+  },
+  "status_birthday": {
+    "message": "У меня день рождения. Сначала торт, потом спать. Наверное."
+  },
+  "frog_default_name": {
+    "message": "Лягушка"
+  },
+  "popup_rename_hint": {
+    "message": "Нажми, чтобы переименовать"
+  },
+  "popup_album": {
+    "message": "Альбом"
+  },
+  "popup_family_partner_named": {
+    "message": "пара — $1"
+  },
+  "popup_family_partner_named_from": {
+    "message": "пара — $1 (от $2)"
+  },
+  "popup_family_tadpoles_named": {
+    "message": "головастики: $1"
+  },
+  "popup_family_froglets_named": {
+    "message": "лягушата: $1"
+  },
+  "popup_family_guests_named": {
+    "message": "гости: $1"
+  },
+  "popup_decor_next": {
+    "message": "Скоро в пруду: $1 ($2)"
+  },
+  "popup_decor_need_focus": {
+    "message": "ещё фокусов: $1"
+  },
+  "popup_decor_need_eaten": {
+    "message": "ещё вкладок: $1"
+  },
+  "popup_decor_or": {
+    "message": " или "
+  },
+  "popup_decor_all": {
+    "message": "Пруд обжит. Дальше — просто жить."
+  },
+  "decor_stones": {
+    "message": "камушки"
+  },
+  "decor_reeds_more": {
+    "message": "ещё камыши"
+  },
+  "decor_bloom": {
+    "message": "цветущая кувшинка"
+  },
+  "decor_snail": {
+    "message": "улитка"
+  },
+  "decor_fish": {
+    "message": "рыбка"
+  },
+  "decor_dragonfly_house": {
+    "message": "стрекоза"
+  },
+  "decor_lantern": {
+    "message": "бумажный фонарик"
+  },
+  "album_title": {
+    "message": "Альбом пруда"
+  },
+  "album_subtitle": {
+    "message": "Все, кто здесь бывал."
+  },
+  "album_count": {
+    "message": "Всего в альбоме: $1"
+  },
+  "album_empty": {
+    "message": "Пока пусто."
+  },
+  "album_empty_hint": {
+    "message": "Сюда попадут лягушата — ушедшие в большой мир и подаренные, — а ещё гости и пары. Лягушка ждёт. С закрытыми глазами."
+  },
+  "album_kind_released": {
+    "message": "ушёл"
+  },
+  "album_kind_gifted": {
+    "message": "подарен"
+  },
+  "album_kind_guest": {
+    "message": "гость"
+  },
+  "album_kind_partner": {
+    "message": "пара"
+  },
+  "album_released": {
+    "message": "Ушёл в большой мир $1"
+  },
+  "album_gifted": {
+    "message": "Подарен другу $1"
+  },
+  "album_gifted_to": {
+    "message": "Подарен $1 · кому: $2"
+  },
+  "album_guest": {
+    "message": "Приплыл в гости $1"
+  },
+  "album_guest_from": {
+    "message": "Гость от: $1 · $2"
+  },
+  "album_partner": {
+    "message": "Приплыла пара $1"
+  },
+  "album_partner_from": {
+    "message": "Пара от: $1 · $2"
+  },
+  "album_born": {
+    "message": "вылупился $1"
+  },
+  "options_name": {
+    "message": "Имя лягушки"
+  },
+  "options_name_save": {
+    "message": "Сохранить"
+  },
+  "options_name_hint": {
+    "message": "До 20 символов. Пусто — будет просто «Лягушка». Она не обидится. Наверное."
+  },
+  "options_ambient": {
+    "message": "Тихий фон пруда"
+  },
+  "options_ambient_hint": {
+    "message": "Звук на новой вкладке: дождь, хор лягушек или ветер. Сам не включается — нажми на динамик в углу пруда."
+  },
+  "options_ambient_off": {
+    "message": "Выкл"
+  },
+  "options_ambient_auto": {
+    "message": "Авто"
+  },
+  "options_ambient_rain": {
+    "message": "Дождь"
+  },
+  "options_ambient_chorus": {
+    "message": "Хор"
+  },
+  "options_ambient_wind": {
+    "message": "Ветер"
+  },
+  "options_ambient_off_hint": {
+    "message": "Тишина. Лягушка одобряет."
+  },
+  "options_ambient_auto_hint": {
+    "message": "Вечером и ночью — хор, в фокусе — дождь, в остальное время — ветер."
+  },
+  "options_ambient_rain_hint": {
+    "message": "Мелкий дождь и редкие капли по кувшинкам."
+  },
+  "options_ambient_chorus_hint": {
+    "message": "Где-то далеко поют лягушки. Не эта — эта спит."
+  },
+  "options_ambient_wind_hint": {
+    "message": "Ветер в камышах. Неторопливый."
+  },
+  "options_ambient_volume": {
+    "message": "Громкость"
+  },
+  "options_ambient_listen": {
+    "message": "Послушать 5 с"
+  },
+  "options_ambient_stop": {
+    "message": "Хватит"
+  },
+  "options_ambient_unavailable": {
+    "message": "Звук не включился. Попробуй ещё раз."
+  },
+  "options_album": {
+    "message": "Альбом"
+  },
+  "options_album_hint": {
+    "message": "Все, кто бывал в пруду: ушедшие и подаренные лягушата, гости, пары."
+  },
+  "options_album_open": {
+    "message": "Открыть альбом"
+  },
+  "gift_to_label": {
+    "message": "Кому (необязательно)"
+  },
+  "newtab_ambient_play": {
+    "message": "Включить звуки пруда (M)"
+  },
+  "newtab_ambient_mute": {
+    "message": "Приглушить пруд (M)"
   }
 }

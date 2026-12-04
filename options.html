@@ -7,6 +7,14 @@
 <body>
   <main>
     <h1 data-i18n="options_title"></h1>
+    <div class="name-box">
+      <label for="frogName"><b data-i18n="options_name"></b></label>
+      <div class="actions">
+        <input type="text" id="frogName" maxlength="20" spellcheck="false" autocomplete="off">
+        <button type="button" id="nameSave" class="btn small" data-i18n="options_name_save" disabled></button>
+      </div>
+      <small data-i18n="options_name_hint"></small>
+    </div>
     <label class="row">
       <input type="checkbox" id="newtab">
       <span>
@@ -25,6 +33,34 @@
       <button type="button" id="listen" class="btn small" data-i18n="options_sound_listen"></button>
     </div>
     <p id="saved" data-i18n="options_saved" hidden></p>
+
+    <section>
+      <h2 data-i18n="options_ambient"></h2>
+      <small class="hint" data-i18n="options_ambient_hint"></small>
+      <div class="seg" role="radiogroup" id="ambientKind">
+        <label><input type="radio" name="ambient" value="off"><span data-i18n="options_ambient_off"></span></label>
+        <label><input type="radio" name="ambient" value="auto"><span data-i18n="options_ambient_auto"></span></label>
+        <label><input type="radio" name="ambient" value="rain"><span data-i18n="options_ambient_rain"></span></label>
+        <label><input type="radio" name="ambient" value="chorus"><span data-i18n="options_ambient_chorus"></span></label>
+        <label><input type="radio" name="ambient" value="wind"><span data-i18n="options_ambient_wind"></span></label>
+      </div>
+      <small id="ambientAbout" class="hint ambient-about"></small>
+      <div class="actions vol">
+        <label for="ambientVolume" data-i18n="options_ambient_volume"></label>
+        <input type="range" id="ambientVolume" min="0" max="100" step="5">
+        <output id="ambientVolumeOut"></output>
+        <button type="button" id="ambientListen" class="btn small" data-i18n="options_ambient_listen"></button>
+      </div>
+      <p id="ambientMsg" class="msg" role="status" hidden></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="options_album"></h2>
+      <small class="hint" data-i18n="options_album_hint"></small>
+      <div class="actions">
+        <button type="button" id="openAlbum" class="btn" data-i18n="options_album_open"></button>
+      </div>
+    </section>
 
     <section>
       <h2 data-i18n="options_backup"></h2>
