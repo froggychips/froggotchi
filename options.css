@@ -2,8 +2,10 @@
 @media (prefers-color-scheme: dark) {
   :root { --ink: #e8ead9; --muted: #a2a88e; --accent: #8fae68; color-scheme: dark; }
 }
-body { margin: 0; color: var(--ink); font: 13px/1.4 system-ui, sans-serif; }
-main { padding: 14px 16px; min-width: 320px; }
+body { margin: 0; color: var(--ink); background: #f3f1e4; font: 14px/1.45 system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { body { background: #1f241a; } }
+main { max-width: 520px; margin: 48px auto; padding: 20px 24px; }
+h1 { font-size: 20px; margin: 0 0 18px; }
 .row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .row input { margin: 2px 0 0; accent-color: var(--accent); width: 16px; height: 16px; }
 .row span { display: flex; flex-direction: column; gap: 2px; }

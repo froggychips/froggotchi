@@ -94,7 +94,8 @@ $('pet').onclick = pet;
 $('toggleSleep').onclick = () => send('toggleSleep');
 $('startFocus').onclick = () => send('startFocus');
 $('stopFocus').onclick = () => send('stopFocus');
-$('options').onclick = () => chrome.runtime.openOptionsPage();
+// если Chrome не смог открыть страницу настроек штатно — открываем её напрямую
+$('options').onclick = () => chrome.runtime.openOptionsPage().catch(() => chrome.tabs.create({ url: chrome.runtime.getURL('options.html') }));
 canvas.onclick = pet;
 canvas.onmousemove = (e) => { lookTarget = (e.offsetX / 100 - 1); };
 canvas.onmouseleave = () => { lookTarget = 0; };

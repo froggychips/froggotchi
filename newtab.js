@@ -11,7 +11,10 @@ document.title = t('newtab_title');
 document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
 document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
 
-const openOptions = (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); };
+const openOptions = (e) => {
+  e.preventDefault();
+  chrome.runtime.openOptionsPage().catch(() => chrome.tabs.create({ url: chrome.runtime.getURL('options.html') }));
+};
 $('settings').onclick = openOptions;
 $('off').querySelector('a').onclick = openOptions;
 
