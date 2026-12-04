@@ -1,11 +1,12 @@
 // Настройки: лягушка на новой вкладке (по умолчанию — да), звуки (по умолчанию — нет),
-// резервная копия состояния в файл и обратно.
+// резервная копия состояния в файл и обратно, приём лягушонка в подарок.
 import { croak } from './sound.js';
 
-const t = (key) => chrome.i18n.getMessage(key) || key;
+const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
 const $ = (id) => document.getElementById(id);
 document.title = t('options_title');
 document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
 
 const saved = $('saved');
 let hideTimer = 0;
@@ -86,4 +87,54 @@ $('confirmYes').onclick = async () => {
   } catch (e) {
     show(`${t('options_import_failed')} ${e.message ?? ''}`.trim(), true);
   }
+};
+
+// --- подарок от друга: код FROG1.… вставкой или файлом .froggo/.txt
+const giftMsg = $('giftMsg');
+const giftCode = $('giftCode');
+const giftShow = (text, err = false) => {
+  giftMsg.textContent = text;
+  giftMsg.classList.toggle('err', err);
+  giftMsg.hidden = false;
+};
+// код ищем в тексте: в файле или письме вокруг него может быть что угодно
+const findCode = (text) => String(text).match(/FROG1\.[A-Za-z0-9_-]+/)?.[0] ?? '';
+const GIFT_ERRORS = ['invalid', 'full', 'duplicate'];
+
+giftCode.oninput = () => { $('giftAccept').disabled = !giftCode.value.trim(); giftMsg.hidden = true; };
+
+async function acceptGift(text) {
+  const code = findCode(text) || String(text).trim();
+  if (!code) return;
+  $('giftAccept').disabled = true;
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'acceptGift', code });
+    if (!res || res.error) {
+      const e = GIFT_ERRORS.includes(res?.error) ? res.error : 'invalid';
+      giftShow(t(`options_gift_err_${e}`), true);
+      return;
+    }
+    // подпись дарителя — у последнего принятого гостя
+    const guests = res.state?.family?.guests ?? [];
+    const from = guests[guests.length - 1]?.from || t('options_gift_someone');
+    giftShow(t('options_gift_done', [from]));
+    giftCode.value = '';
+  } catch (e) {
+    giftShow(`${t('options_gift_err_invalid')} ${e.message ?? ''}`.trim(), true);
+  } finally {
+    $('giftAccept').disabled = !giftCode.value.trim();
+  }
+}
+
+$('giftAccept').onclick = () => acceptGift(giftCode.value);
+$('giftFileBtn').onclick = () => { giftMsg.hidden = true; $('giftFile').click(); };
+$('giftFile').onchange = async () => {
+  const file = $('giftFile').files[0];
+  $('giftFile').value = '';
+  if (!file) return;
+  // код короткий; большой файл — точно не подарок
+  if (file.size > 4096) { giftShow(t('options_gift_err_invalid'), true); return; }
+  const text = await file.text();
+  giftCode.value = findCode(text) || text.trim();
+  await acceptGift(text);
 };

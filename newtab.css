@@ -100,3 +100,62 @@ body.newyear #clock { top: 62px; }
 #off { position: fixed; right: 18px; bottom: 14px; font-size: 12px; }
 #off a { color: var(--muted); }
 body.off { background: none; }
+
+/* ---------- семья ---------- */
+:root { --card: rgba(250, 252, 245, .94); --card-line: rgba(29, 38, 22, .14); --on-bar: #fff; }
+@media (prefers-color-scheme: dark) {
+  :root { --card: rgba(16, 28, 30, .94); --card-line: rgba(227, 232, 214, .14); --on-bar: #10180c; }
+}
+#family-stats { margin: 6px 0 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+#gift {
+  position: fixed;
+  z-index: 5;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+  font-size: 12px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#gift[hidden] { display: none; }
+#gift[data-step="hover"] > :not(.s-hover),
+#gift[data-step="form"] > :not(.s-form),
+#gift[data-step="confirm"] > :not(.s-confirm),
+#gift[data-step="code"] > :not(.s-code) { display: none; }
+#gift p { margin: 0; }
+#gift-label { color: var(--muted); }
+#gift .warn { font-weight: 500; }
+#gift .hint { color: var(--muted); font-size: 11px; }
+#gift .title { font-weight: 600; }
+#gift label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+#gift input, #gift textarea {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--card-line);
+  border-radius: 6px;
+  padding: 4px 6px;
+  user-select: text;
+}
+#gift textarea { font: 11px/1.3 ui-monospace, monospace; resize: none; word-break: break-all; }
+#gift input:focus, #gift textarea:focus { outline: 1px solid var(--bar); }
+#gift .row { display: flex; gap: 6px; flex-wrap: wrap; }
+#gift button {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--bar);
+  border-radius: 6px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+#gift button.primary { background: var(--bar); color: var(--on-bar); }
+#gift button:disabled { opacity: .5; cursor: default; }
+#gift-error { color: var(--bar-low); }

@@ -62,7 +62,7 @@ button:disabled { opacity: .4; cursor: default; }
 .diary-btn[aria-pressed="true"] .ico-back { display: block; }
 .diary-btn[aria-pressed="true"] { color: var(--ink); opacity: 1; }
 #home { width: 100%; display: flex; flex-direction: column; align-items: center; }
-#home[hidden], #diary[hidden], .zombies[hidden] { display: none; }
+#home[hidden], #diary[hidden], .zombies[hidden], .family[hidden] { display: none; }
 footer { margin-top: 10px; width: 100%; font-size: 11px; color: var(--muted); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 /* вторичная кнопка-ссылка */
 button.link {
@@ -93,3 +93,16 @@ button.link:hover:not(:disabled) { background: transparent; color: var(--ink); }
 #diary dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 #diaryNote { margin: 12px 0 0; text-align: center; }
 #diaryNote:empty { display: none; }
+
+/* семья: одна тихая строка под нарядами */
+#cosmetic:has(+ .family:not([hidden])) { margin-bottom: 2px; }
+.family {
+  width: 100%; margin: 0 0 10px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 5px;
+  font-size: 11px; line-height: 1.3; color: var(--muted); text-align: center;
+}
+#partnerIcon { width: 20px; height: 20px; flex: none; }
+#partnerIcon[hidden], #familyGift[hidden], #familyLabel[hidden] { display: none; }
+#familyText { min-width: 0; }
+#familyLabel { font-weight: 600; color: var(--ink); }
+#familyGift { padding: 0 2px; }

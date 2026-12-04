@@ -30,3 +30,8 @@ h2 { font-size: 15px; margin: 32px 0 4px; }
   .btn.danger { border-color: #d77a7a; color: #e59494; }
   .msg.err { color: #e59494; }
 }
+textarea { box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 7px 9px; resize: vertical;
+  font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--ink); background: rgba(255, 255, 255, .55);
+  border: 1.5px solid var(--muted); border-radius: 8px; word-break: break-all; }
+textarea:focus { outline: none; border-color: var(--accent); }
+@media (prefers-color-scheme: dark) { textarea { background: rgba(0, 0, 0, .2); } }

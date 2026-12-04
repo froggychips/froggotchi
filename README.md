@@ -2,7 +2,7 @@
 
 A sleepy frog that lives in your Chrome toolbar. It gets hungry, bored and tired, and it **eats the tabs you close**.
 
-![new tab in winter](docs/newtab-winter.png)
+![family on the pond](docs/family.png)
 
 <img src="docs/popup.png" width="260" alt="popup"> <img src="docs/newtab-night.png" width="520" alt="catching a fly at night">
 
@@ -26,6 +26,9 @@ A sleepy frog that lives in your Chrome toolbar. It gets hungry, bored and tired
 - **Visits.** "Let the frog out on this page" — it hops around the corner of the current page for a minute, chasing your cursor. Uses `activeTab`: only the page you're on, only when you click.
 - **Ribbit.** An optional synthesized croak (off by default).
 - **Backup.** Save the frog to a file and load it back in settings.
+- **Family.** Take good care of the frog for 3 days in a row and a partner swims over. Then come eggs, tadpoles and froglets; the froglets sit by the edge of the pond for a day and then hop off into the wide world.
+- **Gift a froglet.** Before it leaves, a froglet can be gifted to a friend as a code or a `.froggo` file. Only froglets from your own brood — never the main frog. The friend accepts it in settings, and it lives on a small lily pad in their pond; once grown, it can become their frog's partner.
+- **Reeds and cattails** around the pond, changing with the seasons.
 - **Nobody dies.** If you're gone for a long time, the frog just dozes and waits for you.
 
 Click the frog to pet it. It follows your cursor.

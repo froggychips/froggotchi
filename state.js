@@ -2,6 +2,8 @@
 // и при каждом обращении пересчитываем, сколько «прожито» с прошлого раза.
 // Так устроен MV3 (service worker засыпает), и так же работал оригинальный тамагочи.
 
+import { stageFor, PALETTES } from './frog.js';
+
 const HOUR = 60 * 60 * 1000;
 
 // изменение шкал в час
@@ -59,6 +61,7 @@ export function newState(now = Date.now()) {
     night: isNight(now),
     grown: false,      // true — лягушка из версии до 0.3, растить её заново не надо
     zombies: 0, log: {},
+    family: newFamily(),
   };
 }
 
@@ -77,7 +80,8 @@ function dayKey(now, back = 0) {
   d.setDate(d.getDate() - back);
   return ymd(d);
 }
-const emptyDay = () => ({ eaten: 0, flies: 0, focus: 0, petted: 0, sleptAt: null });
+const emptyDay = () => ({ eaten: 0, flies: 0, focus: 0, petted: 0, released: 0, gifted: 0, sleptAt: null });
+const DAY_COUNTERS = ['eaten', 'flies', 'focus', 'petted', 'released', 'gifted'];
 
 function trimLog(log, now) {
   const oldest = dayKey(now, LOG_DAYS - 1);
@@ -110,13 +114,13 @@ export function markSleep(s, now = s.last) {
 
 // Сводка за 7 дней (сегодня и 6 предыдущих).
 export function diarySummary(s, now = Date.now()) {
-  const sum = { days: 7, eaten: 0, flies: 0, focus: 0, petted: 0, typicalSleep: null, best: null };
+  const sum = { days: 7, eaten: 0, flies: 0, focus: 0, petted: 0, released: 0, gifted: 0, typicalSleep: null, best: null };
   const sleeps = [];
   for (let i = 0; i < 7; i++) {
     const date = dayKey(now, i);
     const e = s.log?.[date];
     if (!e) continue;
-    for (const f of ['eaten', 'flies', 'focus', 'petted']) sum[f] += e[f] || 0;
+    for (const f of DAY_COUNTERS) sum[f] += e[f] || 0;
     if ((e.eaten || 0) > (sum.best?.eaten ?? 0)) sum.best = { date, eaten: e.eaten };
     if (/^\d\d:\d\d$/.test(e.sleptAt ?? '')) sleeps.push(e.sleptAt);
   }
@@ -145,7 +149,7 @@ export function importState(raw, now = Date.now()) {
   const s = { ...base };
   // переносим только поля того же типа, что в дефолте, и известные необязательные
   for (const k of Object.keys(base)) {
-    if (k === 'log') continue;
+    if (k === 'log' || k === 'family') continue;
     if (base[k] === null ? num(raw[k]) : typeof raw[k] === typeof base[k] && (typeof raw[k] !== 'number' || num(raw[k]))) s[k] = raw[k];
   }
   for (const k of ['lastTouch', 'lastPet', 'petStreak']) if (num(raw[k])) s[k] = raw[k];
@@ -163,12 +167,13 @@ export function importState(raw, now = Date.now()) {
     for (const [k, e] of Object.entries(raw.log)) {
       if (!/^\d{4}-\d\d-\d\d$/.test(k) || !e || typeof e !== 'object') continue;
       const d = emptyDay();
-      for (const f of ['eaten', 'flies', 'focus', 'petted']) if (num(e[f])) d[f] = Math.max(0, Math.floor(e[f]));
+      for (const f of DAY_COUNTERS) if (num(e[f])) d[f] = Math.max(0, Math.floor(e[f]));
       if (/^\d\d:\d\d$/.test(e.sleptAt ?? '')) d.sleptAt = e.sleptAt;
       s.log[k] = d;
     }
     s.log = trimLog(s.log, now);
   }
+  s.family = cleanFamily(raw.family, now);
   return { ...s, last: now, focusUntil: null, reproachUntil: null, reaction: null };
 }
 
@@ -312,10 +317,297 @@ export function statusKey(s, now = Date.now()) {
   if (s.zombies > 0) return 'status_zombies';
   if (s.energy < 25) return 'status_tired';
   if (s.mood < 30) return 'status_sad';
+  const fam = familyStatus(s, now);
+  if (fam) return fam;
   if (s.mood > 80 && s.satiety > 60) return 'status_happy';
   return 'status_ok';
 }
 
 export function needsAttention(s) {
   return !s.asleep && (s.satiety < 25 || s.mood < 25 || s.energy < 15);
+}
+
+// ======================================================================
+// ---- Семья (v0.4). Всё считается от меток времени, как и шкалы:
+// familyTick проходит пропущенные события по порядку, поэтому неделя
+// с закрытым браузером даёт тот же результат, что и неделя по часам.
+//
+// Таймлайн:
+//   пара приплывает → +CLUTCH_AFTER икра (не чаще раза в CLUTCH_EVERY)
+//   → +HATCH_AFTER головастики → +GROW_AFTER от вылупления лягушата
+//   → LINGER сидят у края (их можно подарить) → уходят «в большой мир».
+//
+// Забота (care). Раз в сутки — при первом familyTick нового локального дня —
+// смотрим ТЕКУЩИЕ шкалы (уже после advance, т.е. с учётом проспанной ночи):
+// mood >= 60 и satiety >= 40 — день «в порядке», streak + 1; иначе streak = 0.
+// Если между проверками пропущены целые дни (браузер был закрыт),
+// серия начинается заново: streak = 1 или 0 — за пропущенные дни ручаться нельзя.
+// Пара приплывает, когда основная лягушка взрослая и streak >= CARE_DAYS
+// (arrivedAt = момент этой проверки). Раньше этого — гость, доросший до взрослого
+// (GUEST_ADULT от рождения): он и становится парой, его arrivedAt — момент,
+// когда он вырос. Пара не уходит никогда, даже если лягушку забросили;
+// икра откладывается от времени, без оглядки на заботу — никого не наказываем.
+// ======================================================================
+
+export const CARE_DAYS = 3;
+export const CARE_MOOD = 60;
+export const CARE_SATIETY = 40;
+export const CLUTCH_AFTER = 24 * HOUR;
+export const CLUTCH_EVERY = 7 * 24 * HOUR;
+export const HATCH_AFTER = 24 * HOUR;
+export const GROW_AFTER = 48 * HOUR;
+export const LINGER = 24 * HOUR;
+export const LEAVING = 30 * 60 * 1000;      // последние полчаса LINGER — анимация ухода
+export const GUEST_ADULT = 60 * HOUR;       // гость от рождения до взрослого
+export const PARTNER_NEW = 12 * HOUR;       // столько показываем «к ней приплыли»
+export const GUESTS_MAX = 3;
+export const ACCEPTED_MAX = 50;
+export const PARTNER_PALETTES = ['rose', 'sky', 'sand'];
+export const GIFT_PREFIX = 'FROG1.';
+const GIFT_MAX_LEN = 600;
+const FROM_MAX = 24;
+const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+
+export function newFamily() {
+  return {
+    care: { day: null, streak: 0 },
+    partner: null, clutch: null, brood: [], guests: [],
+    lastClutchAt: null, released: 0, gifted: 0, acceptedIds: [],
+  };
+}
+
+// Детерминированный «случай»: целое из метки времени (без Math.random —
+// повторный familyTick на тех же данных даёт тот же результат).
+function mix(n) {
+  let h = (Math.floor(n) ^ 0x9e3779b9) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+// Подпись дарителя: строка, без управляющих символов, до 24 символов.
+export function cleanFrom(v) {
+  if (typeof v !== 'string') return '';
+  // eslint-disable-next-line no-control-regex
+  return [...v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim()]
+    .slice(0, FROM_MAX).join('').trim();
+}
+
+export function broodStage(m, now = Date.now()) {
+  const age = now - m.hatchedAt;
+  if (age < GROW_AFTER) return 'tadpole';
+  if (age < GROW_AFTER + LINGER - LEAVING) return 'froglet';
+  if (age < GROW_AFTER + LINGER) return 'leaving';
+  return 'gone';
+}
+
+// Гость на маленькой кувшинке (не из контракта, но удобно для рисования).
+const GUEST_TADPOLE = 24 * 60 * 60 * 1000;
+
+export function guestStage(g, now = Date.now()) {
+  const age = now - g.born;
+  if (age < GUEST_TADPOLE) return 'tadpole';   // как у основной лягушки: сутки головастиком
+  if (age < GUEST_ADULT) return 'froglet';
+  return 'adult';
+}
+
+export const canGift = (m, now = Date.now()) => ['froglet', 'leaving'].includes(broodStage(m, now));
+
+// ---- чистка family при импорте и при чтении старых/битых состояний
+const isPalette = (p) => PALETTES.includes(p);
+function cleanFamily(raw, now = Date.now()) {
+  const f = newFamily();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return f;
+  const time = (v) => num(v) && v > 0 && v <= now + HOUR;   // метки из будущего — мусор
+  const c = raw.care;
+  if (c && typeof c === 'object') {
+    if (typeof c.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.day)) f.care.day = c.day;
+    if (num(c.streak)) f.care.streak = Math.max(0, Math.min(1000, Math.floor(c.streak)));
+  }
+  const p = raw.partner;
+  if (p && typeof p === 'object' && time(p.arrivedAt) && isPalette(p.palette)) {
+    const from = cleanFrom(p.from);
+    f.partner = { arrivedAt: p.arrivedAt, palette: p.palette, from: from || null };
+  }
+  const cl = raw.clutch;
+  if (f.partner && cl && typeof cl === 'object' && time(cl.laidAt) && num(cl.size)) {
+    f.clutch = { laidAt: cl.laidAt, size: Math.max(3, Math.min(5, Math.floor(cl.size))) };
+  }
+  const seen = new Set();
+  const uniq = (id) => typeof id === 'string' && ID_RE.test(id) && !seen.has(id) && seen.add(id);
+  if (Array.isArray(raw.brood)) {
+    for (const m of raw.brood.slice(0, 20)) {
+      if (m && typeof m === 'object' && time(m.hatchedAt) && isPalette(m.palette) && uniq(m.id)) {
+        f.brood.push({ id: m.id, hatchedAt: m.hatchedAt, palette: m.palette });
+      }
+    }
+  }
+  if (Array.isArray(raw.guests)) {
+    for (const g of raw.guests) {
+      if (f.guests.length >= GUESTS_MAX) break;
+      if (g && typeof g === 'object' && time(g.arrivedAt) && num(g.born) && g.born > 0 && isPalette(g.palette) && uniq(g.id)) {
+        f.guests.push({ id: g.id, arrivedAt: g.arrivedAt, palette: g.palette, from: cleanFrom(g.from), born: Math.min(g.born, g.arrivedAt) });
+      }
+    }
+  }
+  if (time(raw.lastClutchAt)) f.lastClutchAt = raw.lastClutchAt;
+  for (const k of ['released', 'gifted']) if (num(raw[k])) f[k] = Math.max(0, Math.floor(raw[k]));
+  if (Array.isArray(raw.acceptedIds)) {
+    f.acceptedIds = [...new Set(raw.acceptedIds.filter((id) => typeof id === 'string' && ID_RE.test(id)))].slice(-ACCEPTED_MAX);
+  }
+  return f;
+}
+
+// Пропущенные дни между проверками заботы.
+function daysBetween(a, b) {
+  const [ya, ma, da] = a.split('-').map(Number);
+  const [yb, mb, db] = b.split('-').map(Number);
+  return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / (24 * HOUR));
+}
+
+// Ближайшее событие семьи после текущего состояния (или null).
+function nextEvent(s, fam, now) {
+  let best = null;
+  const take = (at, kind, extra) => { if (at <= now && (!best || at < best.at)) best = { at, kind, ...extra }; };
+  if (fam.partner) {
+    if (fam.clutch) take(fam.clutch.laidAt + HATCH_AFTER, 'hatch');
+    else {
+      const at = Math.max(fam.partner.arrivedAt + CLUTCH_AFTER, fam.lastClutchAt != null ? fam.lastClutchAt + CLUTCH_EVERY : -Infinity);
+      take(at, 'lay');
+    }
+  } else if (stageFor(s, now) === 'adult') {
+    // гость дорос — становится парой (раньше всех — самый старший)
+    fam.guests.forEach((g, i) => {
+      let at = Math.max(g.born + GUEST_ADULT, g.arrivedAt);
+      if (stageFor(s, at) !== 'adult') at = now;   // сама лягушка выросла позже гостя
+      take(at, 'pair', { i });
+    });
+  }
+  fam.brood.forEach((m) => take(m.hatchedAt + GROW_AFTER + LINGER, 'leave', { id: m.id }));
+  return best;
+}
+
+export function familyTick(s, now = Date.now()) {
+  let fam = { ...newFamily(), ...(s.family && typeof s.family === 'object' ? s.family : {}) };
+  fam = { ...fam, care: { ...newFamily().care, ...fam.care }, brood: [...(fam.brood ?? [])], guests: [...(fam.guests ?? [])] };
+  let out = s;
+  const before = JSON.stringify(s.family);
+
+  // 1. события по меткам времени, по порядку (ограничитель — на случай битых данных)
+  for (let guard = 0; guard < 500; guard++) {
+    const ev = nextEvent(s, fam, now);
+    if (!ev) break;
+    if (ev.kind === 'pair') {
+      const g = fam.guests[ev.i];
+      fam.guests.splice(ev.i, 1);
+      fam.partner = { arrivedAt: ev.at, palette: g.palette, from: g.from || null };
+    } else if (ev.kind === 'lay') {
+      fam.clutch = { laidAt: ev.at, size: 3 + (mix(ev.at) % 3) };
+    } else if (ev.kind === 'hatch') {
+      const { laidAt, size } = fam.clutch;
+      const hatchedAt = laidAt + HATCH_AFTER;
+      for (let i = 0; i < size; i++) {
+        // половина в маму, половина в папу — как выпадет
+        const palette = mix(laidAt + i * 7919) % 2 ? fam.partner.palette : 'green';
+        fam.brood.push({ id: `${laidAt.toString(36)}-${i}`, hatchedAt, palette });
+      }
+      fam.clutch = null;
+      fam.lastClutchAt = laidAt;
+    } else if (ev.kind === 'leave') {
+      fam.brood = fam.brood.filter((m) => m.id !== ev.id);
+      fam.released += 1;
+      out = withDay(out, now, dayKey(ev.at), (e) => { e.released += 1; });
+    }
+  }
+
+  // 2. забота: раз в день, по текущим шкалам
+  const today = dayKey(now);
+  if (fam.care.day !== today) {
+    const ok = s.mood >= CARE_MOOD && s.satiety >= CARE_SATIETY;
+    const cont = fam.care.day && daysBetween(fam.care.day, today) === 1;
+    fam.care = { day: today, streak: ok ? (cont ? fam.care.streak : 0) + 1 : 0 };
+  }
+
+  // 3. пара за заботу
+  if (!fam.partner && fam.care.streak >= CARE_DAYS && stageFor(s, now) === 'adult') {
+    fam.partner = { arrivedAt: now, palette: PARTNER_PALETTES[mix(now) % PARTNER_PALETTES.length], from: null };
+  }
+
+  if (JSON.stringify(fam) === before && out === s) return s;
+  return { ...out, family: fam };
+}
+
+// ---- Подарки: FROG1.<base64url(JSON)>. Без криптографии — только форма и длина.
+function b64urlEncode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+export function encodeGift({ id, palette, born, from }) {
+  return GIFT_PREFIX + b64urlEncode(JSON.stringify({ v: 1, id, palette, born, from: cleanFrom(from) }));
+}
+
+export function decodeGift(code) {
+  try {
+    if (typeof code !== 'string') return null;
+    code = code.trim();
+    if (code.length > GIFT_MAX_LEN || !code.startsWith(GIFT_PREFIX)) return null;
+    const body = code.slice(GIFT_PREFIX.length);
+    if (!/^[A-Za-z0-9_-]+$/.test(body)) return null;
+    const o = JSON.parse(b64urlDecode(body));
+    if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== 1) return null;
+    if (typeof o.id !== 'string' || !ID_RE.test(o.id)) return null;
+    if (!isPalette(o.palette) || !num(o.born) || o.born <= 0) return null;
+    if (o.from != null && typeof o.from !== 'string') return null;
+    return { v: 1, id: o.id, palette: o.palette, born: o.born, from: cleanFrom(o.from) };
+  } catch {
+    return null;
+  }
+}
+
+// Подарить лягушонка из своего выводка. { state, gift } или { state, error }.
+export function giftFroglet(s, id, from, now = Date.now()) {
+  const fam = s.family ?? newFamily();
+  const m = (fam.brood ?? []).find((x) => x.id === id);
+  if (!m || !canGift(m, now)) return { state: s, error: 'not_giftable' };
+  const gift = encodeGift({ id: m.id, palette: m.palette, born: m.hatchedAt, from });
+  const state = withDay({
+    ...s,
+    family: { ...fam, brood: fam.brood.filter((x) => x !== m), gifted: (fam.gifted ?? 0) + 1 },
+  }, now, dayKey(now), (e) => { e.gifted += 1; });
+  return { state, gift };
+}
+
+// Принять подарок. { state } или { state, error: 'invalid'|'full'|'duplicate' }.
+export function acceptGift(s, code, now = Date.now()) {
+  const g = decodeGift(code);
+  if (!g) return { state: s, error: 'invalid' };
+  const fam = { ...newFamily(), ...s.family };
+  const known = [...(fam.acceptedIds ?? []), ...(fam.guests ?? []).map((x) => x.id)];
+  if (known.includes(g.id)) return { state: s, error: 'duplicate' };
+  if ((fam.guests ?? []).length >= GUESTS_MAX) return { state: s, error: 'full' };
+  const guest = { id: g.id, arrivedAt: now, palette: g.palette, from: g.from, born: Math.min(g.born, now) };
+  return {
+    state: {
+      ...s,
+      family: { ...fam, guests: [...(fam.guests ?? []), guest], acceptedIds: [...(fam.acceptedIds ?? []), g.id].slice(-ACCEPTED_MAX) },
+    },
+  };
+}
+
+// Семейные статусы — ниже всех забот, выше ok/happy.
+function familyStatus(s, now) {
+  const fam = s.family;
+  if (!fam) return null;
+  if ((fam.brood ?? []).some((m) => canGift(m, now))) return 'status_froglets';
+  if (fam.partner && now - fam.partner.arrivedAt < PARTNER_NEW && now >= fam.partner.arrivedAt) return 'status_partner_new';
+  if (fam.clutch) return 'status_eggs';
+  if ((fam.brood ?? []).some((m) => broodStage(m, now) === 'tadpole')) return 'status_tadpoles';
+  return null;
 }

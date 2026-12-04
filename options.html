@@ -41,6 +41,18 @@
       </div>
       <p id="msg" class="msg" role="status" hidden></p>
     </section>
+
+    <section>
+      <h2 data-i18n="options_gift"></h2>
+      <small class="hint" data-i18n="options_gift_about"></small>
+      <textarea id="giftCode" rows="3" spellcheck="false" autocomplete="off" data-i18n-placeholder="options_gift_placeholder"></textarea>
+      <div class="actions">
+        <button type="button" id="giftAccept" class="btn" data-i18n="options_gift_accept" disabled></button>
+        <button type="button" id="giftFileBtn" class="btn ghost" data-i18n="options_gift_file"></button>
+        <input type="file" id="giftFile" accept=".froggo,.txt,text/plain" hidden>
+      </div>
+      <p id="giftMsg" class="msg" role="status" hidden></p>
+    </section>
   </main>
   <script type="module" src="options.js"></script>
 </body>

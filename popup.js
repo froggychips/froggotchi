@@ -1,5 +1,7 @@
 import { drawFrog, faceFor, animateFace, COSMETICS, stageFor, seasonFor } from './frog.js';
 import { statusKey, TAB_LIMIT, diarySummary } from './state.js';
+// семейные экспорты берём через пространство имён: так попап не падает, если их ещё нет
+import * as stateMod from './state.js';
 import { croak } from './sound.js';
 
 const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
@@ -54,6 +56,7 @@ function show(s) {
   const days = Math.floor((Date.now() - s.born) / 86400000);
   $('stats').textContent = t('stats', [String(days), String(s.eaten)]);
   showCosmetic(s);
+  showFamily(s);
   showFocus(s);
   showZombies(s);
   if (!$('diary').hidden) showDiary(s);
@@ -79,6 +82,59 @@ function showCosmetic(s) {
     ? t('popup_cosmetic_next', [t(`cosmetic_${next.key}`), String(next.at - (s.eaten ?? 0))])
     : t('popup_cosmetic_all');
 }
+
+// ---- семья: пара, икра, головастики, лягушата — одной строкой ----
+
+const CARE_DAYS = stateMod.CARE_DAYS ?? 3;
+const GROW_AFTER = 48 * HOUR; // запасной вариант, если в state.js ещё нет broodStage
+const broodStage = (m, now) => (typeof stateMod.broodStage === 'function'
+  ? stateMod.broodStage(m, now)
+  : now - m.hatchedAt < GROW_AFTER ? 'tadpole' : 'froglet');
+
+let partnerDrawn = null; // палитра, которой уже нарисована мини-иконка
+
+function drawPartner(palette) {
+  const c = $('partnerIcon');
+  if (partnerDrawn === palette) return;
+  partnerDrawn = palette;
+  c.width = c.height = Math.round(20 * dpr);
+  drawFrog(c.getContext('2d'), c.width, { palette, lid: 0.3, brow: 0, mouth: 0.6 });
+}
+
+function showFamily(s) {
+  const now = Date.now();
+  const fam = s.family ?? {};
+  const brood = (fam.brood ?? []).map((m) => broodStage(m, now)).filter((st) => st !== 'gone');
+  const tadpoles = brood.filter((st) => st === 'tadpole').length;
+  const froglets = brood.length - tadpoles;
+  const guests = fam.guests?.length ?? 0;
+  const parts = [];
+  if (fam.partner) parts.push(fam.partner.from ? t('popup_family_partner_from', [fam.partner.from]) : t('popup_family_partner'));
+  if (fam.clutch) parts.push(t('popup_family_eggs'));
+  if (tadpoles) parts.push(t('popup_family_tadpoles', [String(tadpoles)]));
+  if (froglets) parts.push(t('popup_family_froglets', [String(froglets)]));
+  if (guests) parts.push(t('popup_family_guests', [String(guests)]));
+
+  let text = '';
+  if (parts.length) text = parts.join(' · ');
+  else if (stageFor(s, now) === 'adult') {
+    // пары нет: подсказка, сколько ещё дней заботы
+    const left = Math.max(1, CARE_DAYS - (fam.care?.streak ?? 0));
+    text = t('popup_family_care', [String(left)]);
+  }
+  $('family').hidden = !text;
+  $('familyText').textContent = text;
+  $('familyLabel').hidden = !parts.length;
+  $('partnerIcon').hidden = !fam.partner;
+  if (fam.partner) drawPartner(fam.partner.palette);
+  $('familyGift').hidden = !froglets;
+}
+
+// подарить лягушонка можно только с новой вкладки (там пруд)
+$('familyGift').onclick = () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('newtab.html') });
+  window.close();
+};
 
 function showFocus(s) {
   const left = (s.focusUntil ?? 0) - Date.now();

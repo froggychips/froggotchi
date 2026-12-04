@@ -223,5 +223,155 @@
   },
   "visit_bye": {
     "message": "Ribbit. Off I go."
+  },
+  "status_partner_new": {
+    "message": "Someone swam over to my lily pad. We're just sitting here. Quietly."
+  },
+  "status_eggs": {
+    "message": "There are eggs by the lily pad. I'm guarding them. With my eyes closed, mostly."
+  },
+  "status_tadpoles": {
+    "message": "Tadpoles everywhere. Tiny, wiggly, already ignoring me."
+  },
+  "status_froglets": {
+    "message": "The little ones are sitting at the edge. One could go to a friend, if you like."
+  },
+  "popup_family": {
+    "message": "Family:"
+  },
+  "popup_family_partner": {
+    "message": "a partner"
+  },
+  "popup_family_partner_from": {
+    "message": "a partner (from $1)",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_eggs": {
+    "message": "eggs"
+  },
+  "popup_family_tadpoles": {
+    "message": "tadpoles: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_froglets": {
+    "message": "froglets: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_guests": {
+    "message": "guests: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_care": {
+    "message": "Look after me $1 more day(s) in a row — someone might swim by.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_gift": {
+    "message": "Froglets can be gifted from a new tab"
+  },
+  "options_gift": {
+    "message": "A gift from a friend"
+  },
+  "options_gift_about": {
+    "message": "Keep the frog fed and in a good mood for a few days and a partner may swim over. Then come eggs, tadpoles and froglets — they sit by the edge of the pond for a day before heading into the wide world. Before that, a froglet can be gifted to a friend as a code (on the new tab). The main frog stays with you, always."
+  },
+  "options_gift_placeholder": {
+    "message": "Paste a code like FROG1.…"
+  },
+  "options_gift_accept": {
+    "message": "Accept"
+  },
+  "options_gift_file": {
+    "message": "Open a .froggo file"
+  },
+  "options_gift_done": {
+    "message": "The froglet has settled into the pond! From: $1",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_gift_someone": {
+    "message": "someone nice"
+  },
+  "options_gift_err_invalid": {
+    "message": "That doesn't look like a froglet. Check that the code was copied whole."
+  },
+  "options_gift_err_full": {
+    "message": "The little lily pad is full: three guests already. Wait until one grows up."
+  },
+  "options_gift_err_duplicate": {
+    "message": "This froglet already lives here. Same code twice doesn't make two frogs."
+  },
+  "newtab_family_stats": {
+    "message": "Gone into the world: $1 · Gifted: $2"
+  },
+  "newtab_family_from": {
+    "message": "from $1"
+  },
+  "newtab_family_gift_anon": {
+    "message": "a gift"
+  },
+  "newtab_family_froglet": {
+    "message": "A froglet. Off to the big world in about $1 h. No rush."
+  },
+  "gift_button": {
+    "message": "Gift to a friend"
+  },
+  "gift_from_label": {
+    "message": "From (optional)"
+  },
+  "gift_create": {
+    "message": "Create gift"
+  },
+  "gift_warning": {
+    "message": "The froglet will move to your friend's pond. You won't have it anymore."
+  },
+  "gift_confirm": {
+    "message": "Yes, gift it"
+  },
+  "gift_cancel": {
+    "message": "Keep it"
+  },
+  "gift_code_title": {
+    "message": "Gift wrapped"
+  },
+  "gift_code_hint": {
+    "message": "Send the code or the file to a friend — their frog will take the froglet in."
+  },
+  "gift_copy": {
+    "message": "Copy"
+  },
+  "gift_copied": {
+    "message": "Copied"
+  },
+  "gift_download": {
+    "message": "Download file"
+  },
+  "gift_done": {
+    "message": "Done"
+  },
+  "gift_error": {
+    "message": "The gift didn't wrap. The froglet stays home."
   }
 }

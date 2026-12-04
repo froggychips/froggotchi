@@ -1,8 +1,11 @@
-import { newState, advance, actions, needsAttention, isNight, inFocus, nightCheck, isZombie, markSleep, importState } from './state.js';
+import {
+  newState, advance, actions, needsAttention, isNight, inFocus, nightCheck, isZombie, markSleep, importState,
+  familyTick, giftFroglet, acceptGift, decodeGift,
+} from './state.js';
 import { drawFrog, faceFor } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
-const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState'];
+const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift'];
 
 // Все записи состояния идут через эту очередь, чтобы закрытие вкладки
 // и клик в попапе не затёрли друг друга.
@@ -17,6 +20,8 @@ function update(fn) {
     let s = advance({ ...newState(now), ...state, ...(legacy ? { grown: true } : {}) }, now);
     s.night = isNight(now);
     s = nightCheck(s, now);
+    // семья: пропущенные события (икра, вылупление, уход лягушат) — по меткам времени
+    s = familyTick(s, now);
     s = (await fn(s)) ?? s;
     await chrome.storage.local.set({ state: s });
     await syncFocusAlarms(s);
@@ -157,7 +162,29 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       reply({ error: 'invalid' });
       return false;
     }
-    update(() => countTabs(importState(msg.state, Date.now()))).then(reply, () => reply({ error: 'invalid' }));
+    update(() => {
+      const now = Date.now();
+      return countTabs(familyTick(importState(msg.state, now), now));
+    }).then(reply, () => reply({ error: 'invalid' }));
+    return true;
+  }
+  // подарки отвечают объектом { state, gift } / { state } / { error }, а не голым состоянием
+  if (type === 'giftFroglet' || type === 'acceptGift') {
+    if (type === 'acceptGift' && !decodeGift(msg.code)) {
+      reply({ error: 'invalid' }); // мусор — до очереди, состояние не трогаем
+      return false;
+    }
+    const out = {};
+    update((s) => {
+      const r = type === 'giftFroglet'
+        ? giftFroglet(s, msg.id, msg.from, s.last)
+        : acceptGift(s, msg.code, s.last);
+      Object.assign(out, r);
+      return r.state;
+    }).then(
+      (state) => reply(out.error ? { error: out.error } : type === 'giftFroglet' ? { state, gift: out.gift } : { state }),
+      () => reply({ error: 'failed' }),
+    );
     return true;
   }
   if (type === 'eatZombies') {

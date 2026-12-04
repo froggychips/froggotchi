@@ -223,5 +223,155 @@
   },
   "visit_bye": {
     "message": "Ква. Ну, я пошла."
+  },
+  "status_partner_new": {
+    "message": "Ко мне кто-то приплыл. Сидим вдвоём. Молча. Хорошо."
+  },
+  "status_eggs": {
+    "message": "У кувшинки икра. Стерегу. В основном с закрытыми глазами."
+  },
+  "status_tadpoles": {
+    "message": "Повсюду головастики. Маленькие, вертлявые, уже не слушаются."
+  },
+  "status_froglets": {
+    "message": "Малыши сидят у края. Одного можно подарить другу — если хочется."
+  },
+  "popup_family": {
+    "message": "Семья:"
+  },
+  "popup_family_partner": {
+    "message": "пара"
+  },
+  "popup_family_partner_from": {
+    "message": "пара (от $1)",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_eggs": {
+    "message": "икра"
+  },
+  "popup_family_tadpoles": {
+    "message": "головастиков: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_froglets": {
+    "message": "лягушат: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_guests": {
+    "message": "гостей: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_care": {
+    "message": "Позаботься $1 дн. подряд — может, кто-то приплывёт.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_family_gift": {
+    "message": "Подарить можно на новой вкладке"
+  },
+  "options_gift": {
+    "message": "Подарок от друга"
+  },
+  "options_gift_about": {
+    "message": "Если несколько дней подряд лягушка сыта и в духе, к ней может приплыть пара. Потом будут икра, головастики и лягушата — они сутки сидят у края пруда и уходят в большой мир. Перед уходом лягушонка можно подарить другу кодом (на новой вкладке). Основная лягушка остаётся при тебе всегда."
+  },
+  "options_gift_placeholder": {
+    "message": "Вставь код вида FROG1.…"
+  },
+  "options_gift_accept": {
+    "message": "Принять"
+  },
+  "options_gift_file": {
+    "message": "Открыть файл .froggo"
+  },
+  "options_gift_done": {
+    "message": "Лягушонок поселился в пруду! От: $1",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      }
+    }
+  },
+  "options_gift_someone": {
+    "message": "кого-то хорошего"
+  },
+  "options_gift_err_invalid": {
+    "message": "Это не похоже на лягушонка. Проверь, что код скопирован целиком."
+  },
+  "options_gift_err_full": {
+    "message": "Маленькая кувшинка занята: уже трое гостей. Подожди, пока кто-то подрастёт."
+  },
+  "options_gift_err_duplicate": {
+    "message": "Этот лягушонок уже живёт тут. Один код — одна лягушка."
+  },
+  "newtab_family_stats": {
+    "message": "Ушло в мир: $1 · Подарено: $2"
+  },
+  "newtab_family_from": {
+    "message": "от: $1"
+  },
+  "newtab_family_gift_anon": {
+    "message": "подарок"
+  },
+  "newtab_family_froglet": {
+    "message": "Лягушонок. Уйдёт в большой мир примерно через $1 ч. Не торопится."
+  },
+  "gift_button": {
+    "message": "Подарить другу"
+  },
+  "gift_from_label": {
+    "message": "От кого (необязательно)"
+  },
+  "gift_create": {
+    "message": "Создать подарок"
+  },
+  "gift_warning": {
+    "message": "Лягушонок уйдёт к другу, у тебя его больше не будет."
+  },
+  "gift_confirm": {
+    "message": "Да, подарить"
+  },
+  "gift_cancel": {
+    "message": "Оставить"
+  },
+  "gift_code_title": {
+    "message": "Подарок завёрнут"
+  },
+  "gift_code_hint": {
+    "message": "Отправь код или файл другу — его лягушка примет лягушонка в пруд."
+  },
+  "gift_copy": {
+    "message": "Копировать"
+  },
+  "gift_copied": {
+    "message": "Скопировано"
+  },
+  "gift_download": {
+    "message": "Скачать файл"
+  },
+  "gift_done": {
+    "message": "Готово"
+  },
+  "gift_error": {
+    "message": "Подарок не завернулся. Лягушонок остаётся дома."
   }
 }

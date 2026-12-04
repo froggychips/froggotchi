@@ -17,12 +17,9 @@
 //   stage     'tadpole' | 'froglet' | 'adult' — стадия роста
 //   scarf     bool   вязаный шарф (зима; головастику не рисуется)
 //   partyHat  bool   праздничный колпак (Новый год; вместо шляпы/короны)
+//   palette   'green' | 'rose' | 'sky' | 'sand' — окрас кожи/век/горла (контур общий)
 
 const INK = '#1d2616';
-const SKIN_TOP = '#7f9d5a';
-const SKIN_BOTTOM = '#557038';
-const LID = '#6c8a4a';
-const BELLY = '#a6b982';
 const EYE = '#e6e3a3';
 const TONGUE = '#d9707f';
 const HAT = '#2e3328';
@@ -30,12 +27,35 @@ const HAT_BAND = '#8c3b3b';
 const GOLD = '#d4ad48';
 const GOLD_DARK = '#a9822c';
 const GEM = '#b8465a';
-// головастик — тёмно-оливковый
-const TAD_TOP = '#66733a';
-const TAD_BOTTOM = '#414c22';
-const TAD_LID = '#5a6633';
-const TAD_BELLY = '#8a9560';
-const TAD_TAIL = '#7b8848';
+// Окрасы. top/bottom — градиент кожи, lid — веки, belly — горло;
+// tad* — то же для головастика (он темнее), blush — румянец (null — только у лягушонка).
+const SKINS = {
+  green: {
+    top: '#7f9d5a', bottom: '#557038', lid: '#6c8a4a', belly: '#a6b982', blush: null,
+    tadTop: '#66733a', tadBottom: '#414c22', tadLid: '#5a6633', tadBelly: '#8a9560', tadTail: '#7b8848',
+  },
+  // оливковая с розовым отливом сверху и румянцем
+  rose: {
+    top: '#b08c74', bottom: '#69693c', lid: '#9c7a63', belly: '#e0bba8', blush: 'rgba(214,104,112,.42)',
+    tadTop: '#8a7152', tadBottom: '#4e4828', tadLid: '#7a6148', tadBelly: '#bc9a88', tadTail: '#a2856a',
+  },
+  // голубовато-зелёная, «прудовая»
+  sky: {
+    top: '#6fa08c', bottom: '#40695a', lid: '#5d8c79', belly: '#aecbb6', blush: null,
+    tadTop: '#4f7a6a', tadBottom: '#2f4c41', tadLid: '#466d5f', tadBelly: '#88a898', tadTail: '#67907f',
+  },
+  // песочно-зелёная, светлая
+  sand: {
+    top: '#aaa565', bottom: '#77723a', lid: '#969152', belly: '#d6cd98', blush: null,
+    tadTop: '#99914e', tadBottom: '#5e582b', tadLid: '#878046', tadBelly: '#c2b884', tadTail: '#b0a764',
+  },
+};
+export const PALETTES = ['green', 'rose', 'sky', 'sand'];
+const skinOf = (name) => SKINS[name] ?? SKINS.green;
+// икра
+const EGG_JELLY = 'rgba(214,232,206,.42)';
+const EGG_RIM = 'rgba(29,38,22,.55)';
+const EGG_DOT = '#26301b';
 // шарф и колпак
 const SCARF_RED = '#c63c3c';
 const SCARF_WHITE = '#f1ece0';
@@ -52,7 +72,7 @@ export const COSMETICS = [{ at: 50, key: 'hat' }, { at: 200, key: 'crown' }, { a
 
 export const DEFAULT_FACE = {
   lid: 0.45, brow: 0.5, mouth: 0.35, mouthOpen: 0, look: 0, breath: 0, joy: 0, shiftX: 0, tongue: 0, yawn: 0,
-  hat: null, glasses: false, stage: 'adult', scarf: false, partyHat: false,
+  hat: null, glasses: false, stage: 'adult', scarf: false, partyHat: false, palette: 'green',
 };
 
 // Стадия роста по возрасту: сутки головастиком, до 60 ч лягушонком, дальше взрослая.
@@ -104,14 +124,15 @@ export function drawFrog(ctx, size, face = {}) {
   ctx.scale(1 + b, 1 - b);
   ctx.translate(-50, -98);
 
-  if (f.stage === 'tadpole') drawTadpole(ctx, f, tiny);
-  else drawGrown(ctx, f, tiny, f.stage === 'froglet' ? FROGLET : ADULT);
+  const P = skinOf(f.palette);
+  if (f.stage === 'tadpole') drawTadpole(ctx, f, tiny, P);
+  else drawGrown(ctx, f, tiny, f.stage === 'froglet' ? FROGLET : ADULT, P);
 
   ctx.restore();
 }
 
 // Взрослая лягушка и лягушонок: одна схема, разные пропорции.
-function drawGrown(ctx, f, tiny, G) {
+function drawGrown(ctx, f, tiny, G, P) {
   const k = tiny ? G.kTiny : G.k;
   const lw = (t, n) => (tiny ? t : n) / k; // толщина линий не худеет при уменьшении
   const [hx, hy, hrx, hry] = G.head;
@@ -137,15 +158,15 @@ function drawGrown(ctx, f, tiny, G) {
   ctx.lineWidth = lw(9, 5);
   body.forEach((p) => { p(); ctx.stroke(); });
   const skin = ctx.createLinearGradient(0, 22, 0, 96);
-  skin.addColorStop(0, SKIN_TOP);
-  skin.addColorStop(1, SKIN_BOTTOM);
+  skin.addColorStop(0, P.top);
+  skin.addColorStop(1, P.bottom);
   ctx.fillStyle = skin;
   body.forEach((p) => { p(); ctx.fill(); });
 
   // светлое горло
   ctx.save();
   head(); ctx.clip();
-  ctx.fillStyle = BELLY;
+  ctx.fillStyle = P.belly;
   ctx.beginPath(); ctx.ellipse(50, hy + hry, 34, 16, 0, 0, Math.PI * 2); ctx.fill();
   if (!tiny) {
     ctx.strokeStyle = 'rgba(29,38,22,.35)';
@@ -160,13 +181,13 @@ function drawGrown(ctx, f, tiny, G) {
     ctx.beginPath(); ctx.ellipse(40, hy - 14, 14, 5, -0.2, 0, Math.PI * 2); ctx.fill();
   }
 
-  // румянец лягушонка
-  if (G.cheeks && !tiny) {
-    ctx.fillStyle = 'rgba(222,120,128,.33)';
+  // румянец лягушонка (у розовой — и у взрослой)
+  if ((G.cheeks || P.blush) && !tiny) {
+    ctx.fillStyle = P.blush ?? 'rgba(222,120,128,.33)';
     for (const x of [21, 79]) { ctx.beginPath(); ctx.ellipse(x, 72, 6.5, 3.6, 0, 0, Math.PI * 2); ctx.fill(); }
   }
 
-  drawEyes(ctx, f, tiny, lw, { eyes: [[31, -1], [69, 1]], cy: 41, r: G.eyeR, pupil: G.pupil, lidColor: LID, browK: 1 });
+  drawEyes(ctx, f, tiny, lw, { eyes: [[31, -1], [69, 1]], cy: 41, r: G.eyeR, pupil: G.pupil, lidColor: P.lid, browK: 1 });
 
   // ноздри
   if (!tiny) {
@@ -197,7 +218,7 @@ function drawGrown(ctx, f, tiny, G) {
 }
 
 // Головастик: тёмно-оливковая голова-капля, глаза-бугорки сверху, хвост виляет по breath.
-function drawTadpole(ctx, f, tiny) {
+function drawTadpole(ctx, f, tiny, P) {
   const lw = (t, n) => (tiny ? t : n);
   const wag = (f.breath - 0.5) * 2; // -1..1
 
@@ -238,11 +259,11 @@ function drawTadpole(ctx, f, tiny) {
   ctx.lineWidth = lw(9, 5);
   body.forEach((p) => { p(); ctx.stroke(); });
   // хвост светлее и полупрозрачный по краю — плавник
-  ctx.fillStyle = TAD_TAIL;
+  ctx.fillStyle = P.tadTail;
   tail(); ctx.fill();
   if (!tiny) {
     // мышца по оси хвоста
-    ctx.strokeStyle = TAD_TOP;
+    ctx.strokeStyle = P.tadTop;
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
@@ -250,15 +271,15 @@ function drawTadpole(ctx, f, tiny) {
     ctx.stroke();
   }
   const skin = ctx.createLinearGradient(0, 38, 0, 95);
-  skin.addColorStop(0, TAD_TOP);
-  skin.addColorStop(1, TAD_BOTTOM);
+  skin.addColorStop(0, P.tadTop);
+  skin.addColorStop(1, P.tadBottom);
   ctx.fillStyle = skin;
   [head, bumpL, bumpR].forEach((p) => { p(); ctx.fill(); });
 
   // светлое брюшко
   ctx.save();
   head(); ctx.clip();
-  ctx.fillStyle = TAD_BELLY;
+  ctx.fillStyle = P.tadBelly;
   ctx.beginPath(); ctx.ellipse(40, 96, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   if (!tiny) {
@@ -266,13 +287,80 @@ function drawTadpole(ctx, f, tiny) {
     ctx.beginPath(); ctx.ellipse(28, 70, 9, 4, -0.5, 0, Math.PI * 2); ctx.fill();
   }
 
-  drawEyes(ctx, f, tiny, lw, { eyes: [[28, -1], [54, 1]], cy: 52, r: 9.5, pupil: 5, lidColor: TAD_LID, browK: 0.55 });
+  if (P.blush && !tiny) {
+    ctx.fillStyle = P.blush;
+    for (const x of [19, 60]) { ctx.beginPath(); ctx.ellipse(x, 75, 4.5, 2.6, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  drawEyes(ctx, f, tiny, lw, { eyes: [[28, -1], [54, 1]], cy: 52, r: 9.5, pupil: 5, lidColor: P.tadLid, browK: 0.55 });
   drawMouth(ctx, f, tiny, lw, 41, 78, tiny ? 0.65 : 0.5);
 
   if (f.partyHat) drawPartyHat(ctx, tiny, lw, 41, 42, tiny ? 0.75 : 0.6);
 
   const tongue = clamp01(f.tongue);
   if (tongue > 0.02) drawTongue(ctx, tongue, tiny, [43.5, 78], 0.75);
+}
+
+// Кладка икры: полупрозрачные шарики с тёмным зародышем, слегка покачиваются.
+// Прозрачный фон, квадрат size; opts.count — сколько икринок (1..7), opts.t — время, мс.
+const EGG_LAYOUT = {
+  1: [[50, 56]],
+  2: [[38, 58], [62, 54]],
+  3: [[36, 62], [62, 64], [49, 40]],
+  4: [[35, 46], [60, 38], [41, 70], [66, 63]],
+  5: [[29, 50], [51, 37], [73, 50], [40, 72], [63, 74]],
+  6: [[28, 44], [50, 33], [72, 44], [27, 69], [50, 61], [72, 70]],
+  7: [[50, 54], [50, 30], [71, 42], [71, 66], [50, 78], [29, 66], [29, 42]],
+};
+const EGG_R = { 1: 20, 2: 17, 3: 15.5, 4: 14.5, 5: 13.5, 6: 12.5, 7: 11.5 };
+
+export function drawEggs(ctx, size, opts = {}) {
+  const count = Math.max(1, Math.min(7, Math.round(opts.count ?? 4)));
+  const t = opts.t ?? 0;
+  const tiny = size < 40;
+  const R = EGG_R[count] + (tiny ? 1.5 : 0);
+  const eggs = EGG_LAYOUT[count].map(([x, y], i) => [
+    x + Math.sin(t / 1300 + i * 2.1) * 0.8,
+    y + Math.sin(t / 950 + i * 1.7) * 1.3,
+    i,
+  ]);
+
+  ctx.save();
+  ctx.clearRect(0, 0, size, size);
+  ctx.scale(size / 100, size / 100);
+  ctx.lineJoin = 'round';
+
+  // общая слизь, в которой лежит кладка
+  ctx.fillStyle = 'rgba(214,232,206,.22)';
+  for (const [x, y] of eggs) { ctx.beginPath(); ctx.arc(x, y, R + 4, 0, Math.PI * 2); ctx.fill(); }
+
+  // сверху вниз: нижние икринки перекрывают верхние
+  for (const [x, y, i] of [...eggs].sort((a, b) => a[1] - b[1])) {
+    const g = ctx.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R);
+    g.addColorStop(0, 'rgba(240,246,226,.75)');
+    g.addColorStop(1, EGG_JELLY);
+    ctx.fillStyle = tiny ? 'rgba(220,236,210,.7)' : g;
+    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = EGG_RIM;
+    ctx.lineWidth = tiny ? 5 : 2.2;
+    ctx.stroke();
+
+    // зародыш: тёмная точка, чуть смещена и «дышит»
+    const wob = Math.sin(t / 700 + i * 2.3);
+    const dr = R * (tiny ? 0.5 : 0.38) * (1 + wob * 0.04);
+    const dx = x + Math.sin(t / 1600 + i) * R * 0.08;
+    const dy = y + R * 0.08;
+    ctx.fillStyle = EGG_DOT;
+    ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+    if (!tiny) {
+      // светлый бок зародыша и блик на оболочке
+      ctx.fillStyle = 'rgba(166,185,130,.55)';
+      ctx.beginPath(); ctx.arc(dx + dr * 0.3, dy + dr * 0.35, dr * 0.32, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)';
+      ctx.beginPath(); ctx.ellipse(x - R * 0.42, y - R * 0.45, R * 0.2, R * 0.12, -0.7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 // Глаза с веками и бровями. browK — размер/сила бровей (у головастика меньше).
