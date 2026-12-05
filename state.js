@@ -83,6 +83,11 @@ export function newState(now = Date.now()) {
     goldFlies: 0,       // кошелёк: золотые мухи, пойманные в «Мухобойке»
     skins: [],          // купленные окрасы (ключи SHOP_SKINS)
     palette: 'green',   // надетый окрас ('green' или купленный)
+    // v0.9 своя жизнь: дела в фоне (см. «Дела»)
+    errands: [],        // журнал сделанных дел [{ id, kind, at, find, gold }], последние ERRANDS_LOG
+    errandsAt: null,    // до какого момента errandsTick уже разобрал дела (null — ещё ни разу)
+    errandCut: null,    // id дела, которое прервали (позвали домой или пропустили при открытой вкладке)
+    errandsSeenAt: 0,   // всё с at <= errandsSeenAt новая вкладка уже показала
   };
 }
 
@@ -191,7 +196,8 @@ export function importState(raw, now = Date.now()) {
   // переносим только поля того же типа, что в дефолте, и известные необязательные
   for (const k of Object.keys(base)) {
     if (['log', 'family', 'todos', 'badges', 'stats', 'bloomDay', 'focusTask', 'newBadge',
-      'mail', 'shelf', 'buddy', 'news', 'newsSeenAt', 'newsAt', 'goldFlies', 'skins', 'palette'].includes(k)) continue;
+      'mail', 'shelf', 'buddy', 'news', 'newsSeenAt', 'newsAt', 'goldFlies', 'skins', 'palette',
+      'errands', 'errandsAt', 'errandCut', 'errandsSeenAt'].includes(k)) continue;
     if (base[k] === null ? num(raw[k]) : typeof raw[k] === typeof base[k] && (typeof raw[k] !== 'number' || num(raw[k]))) s[k] = raw[k];
   }
   for (const k of ['lastTouch', 'lastPet', 'petStreak']) if (num(raw[k])) s[k] = raw[k];
@@ -234,6 +240,7 @@ export function importState(raw, now = Date.now()) {
   s.family = cleanFamily(raw.family, now);
   Object.assign(s, cleanPost(raw, now));
   Object.assign(s, cleanMarket(raw));
+  Object.assign(s, cleanErrands(raw, now));
   return { ...s, last: now, focusUntil: null, reproachUntil: null, reaction: null, focusTask: null };
 }
 
@@ -474,6 +481,8 @@ export function statusKey(s, now = Date.now()) {
   if (seasonFor(now, s).holiday === 'birthday') return 'status_birthday';
   if (s.reproachUntil && s.reproachUntil > now) return 'status_reproach';
   if (inFocus(s, now)) return 'status_focus';
+  const er = currentErrand(s, now);
+  if (er) return `status_errand_${er.kind}`;
   if (s.focusDoneAt && now - s.focusDoneAt < FOCUS_DONE_SHOW && now >= s.focusDoneAt) return 'status_focus_done';
   if (s.night && new Date(now).getHours() >= 2) return 'status_night';
   if (s.satiety < 25) return 'status_hungry';
@@ -495,6 +504,8 @@ export function statusKey(s, now = Date.now()) {
 // status_tabs — [вкладок, предел]; status_buddy/status_buddy_anon — [имя лягушки друга, фокусов] (anon использует только $2).
 export function statusArgs(s, now = Date.now()) {
   if (statusKey(s, now).startsWith('status_buddy')) return [cleanName(s.buddy.name), String(s.buddy.n)];
+  const er = currentErrand(s, now);
+  if (er && /^status_errand_/.test(statusKey(s, now))) return [String(Math.max(1, Math.ceil((er.end - now) / 60000)))];
   return [String(s.tabs), String(TAB_LIMIT)];
 }
 
@@ -1476,3 +1487,114 @@ function cleanPost(raw, now) {
   const clampT = (v) => (num(v) && v >= 0 ? Math.min(v, now) : null);
   return { mail, shelf, buddy, news, newsSeenAt: clampT(raw.newsSeenAt) ?? 0, newsAt: clampT(raw.newsAt) };
 }
+
+// ======================================================================
+// ---- v0.9 Дела: своя жизнь, пока тебя нет. Ничего не тикает в фоне —
+// расписание вычисляется из времени (как семья): в каждом часе (по эпохе) с
+// вероятностью ~70 % у лягушки есть одно дело на 10–30 минут. Ночью, во сне и в
+// фокусе дел нет. Открытая новая вкладка = лягушка дома: дело, начатое до её
+// открытия, заканчивается возвращением (errandBack, с находкой), а начатое при
+// открытой вкладке — пропускается (errandSkip).
+// ======================================================================
+export const ERRAND_KINDS = ['dragonflies', 'shells', 'visit', 'clouds', 'dam', 'pearl', 'reeds'];
+const MIN = 60 * 1000;
+export const ERRAND_SLOT = HOUR;
+export const ERRANDS_LOG = 20;
+const ERRAND_BACKLOG = 24 * HOUR;   // дальше назад не разбираем (браузер был закрыт — лягушка спала)
+// что можно найти в каком деле (сувениры полочки)
+const ERRAND_FINDS = {
+  dragonflies: ['feather', 'clover'], shells: ['shell', 'pebble'], visit: ['clover', 'acorn'],
+  clouds: ['feather'], dam: ['acorn', 'pebble'], pearl: ['shell', 'bottle'], reeds: ['feather', 'clover'],
+};
+const ERRAND_FIND_CHANCE = 25;      // % — сувенир
+const ERRAND_GOLD_CHANCE = 10;      // % — золотая муха в кошелёк
+
+// Дело в часовом слоте (детерминированно) или null.
+export function errandInSlot(slot) {
+  const h = mix(slot * 2654435761 + 0x51ed);
+  if (h % 100 < 30) return null;
+  const start = slot * ERRAND_SLOT + (8 + ((h >>> 7) % 22)) * MIN;   // конец — не позже 59-й минуты
+  const end = start + (10 + ((h >>> 13) % 21)) * MIN;
+  let kind = ERRAND_KINDS[(h >>> 19) % ERRAND_KINDS.length];
+  // зимой стрекоз нет — вместо них сходила в гости
+  if (kind === 'dragonflies' && seasonFor(start).season === 'winter') kind = 'visit';
+  const r = mix(h);
+  const finds = ERRAND_FINDS[kind];
+  const find = r % 100 < ERRAND_FIND_CHANCE ? finds[(r >>> 8) % finds.length] : null;
+  const gold = (r >>> 16) % 100 < ERRAND_GOLD_CHANCE ? 1 : 0;
+  return { id: `er-${slot.toString(36)}`, kind, start, end, find, gold };
+}
+
+// Может ли лягушка уйти по делу в момент t (по тому, что знаем сейчас).
+const errandOk = (s, t) => !s.asleep && !inFocus(s, t) && !isNight(t) && new Date(t).getHours() < 23 && stageFor(s, t) !== 'tadpole';
+
+// Дело, которое идёт прямо сейчас (не прерванное), или null.
+export function currentErrand(s, now = Date.now()) {
+  const e = errandInSlot(Math.floor(now / ERRAND_SLOT));
+  if (!e || now < e.start || now >= e.end || s.errandCut === e.id || !errandOk(s, e.start)) return null;
+  return e;
+}
+
+const errandsOf = (s) => (Array.isArray(s.errands) ? s.errands : []);
+
+// Записать дело в журнал и выдать находку (один раз на id).
+function settleErrand(s, e, at) {
+  if (errandsOf(s).some((x) => x.id === e.id)) return s;
+  const entry = { id: e.id, kind: e.kind, at, find: e.find, gold: e.gold };
+  let out = { ...s, errands: [...errandsOf(s), entry].slice(-ERRANDS_LOG), mood: clamp((s.mood ?? 0) + 2) };
+  if (e.find) out.shelf = [...(Array.isArray(s.shelf) ? s.shelf : []), { kind: e.find, from: '', at, lid: e.id }].slice(-SHELF_MAX);
+  if (e.gold) out.goldFlies = Math.min(GOLD_MAX, Math.max(0, Math.floor(s.goldFlies ?? 0)) + e.gold);
+  return out;
+}
+
+// Разобрать дела, закончившиеся с прошлого раза (зовёт фон в update).
+export function errandsTick(s, now = Date.now()) {
+  if (!num(s.errandsAt)) return { ...s, errandsAt: now };   // первый запуск — без задним числом
+  const from = Math.max(s.errandsAt, now - ERRAND_BACKLOG);
+  let out = s;
+  for (let slot = Math.floor(from / ERRAND_SLOT) - 1; slot <= Math.floor(now / ERRAND_SLOT); slot++) {
+    const e = errandInSlot(slot);
+    if (!e || e.end <= from || e.end > now || e.id === s.errandCut || !errandOk(s, e.start)) continue;
+    out = settleErrand(out, e, e.end);
+  }
+  return out.errandsAt === now ? out : { ...out, errandsAt: now };
+}
+
+// Журнал для новой вкладки: что произошло с прошлого показа.
+export const unseenErrands = (s) => errandsOf(s).filter((e) => e.at > (num(s.errandsSeenAt) ? s.errandsSeenAt : 0));
+
+function cleanErrands(raw, now) {
+  const errands = [];
+  const ids = new Set();
+  if (Array.isArray(raw.errands)) {
+    for (const e of raw.errands.slice(-ERRANDS_LOG)) {
+      if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !ID_RE.test(e.id) || ids.has(e.id)) continue;
+      if (!ERRAND_KINDS.includes(e.kind) || !num(e.at) || e.at <= 0) continue;
+      ids.add(e.id);
+      errands.push({ id: e.id, kind: e.kind, at: Math.min(e.at, now), find: SOUVENIRS.includes(e.find) ? e.find : null, gold: e.gold === 1 ? 1 : 0 });
+    }
+  }
+  return {
+    errands,
+    errandsAt: num(raw.errandsAt) ? Math.min(raw.errandsAt, now) : null,
+    errandCut: typeof raw.errandCut === 'string' && ID_RE.test(raw.errandCut) ? raw.errandCut : null,
+    errandsSeenAt: num(raw.errandsSeenAt) ? Math.min(raw.errandsSeenAt, now) : 0,
+  };
+}
+
+Object.assign(actions, {
+  // открыли новую вкладку, а лягушка по делам: возвращается — с находкой
+  errandBack(s) {
+    const e = currentErrand(s, s.last);
+    if (!e) return s;
+    return { ...settleErrand(s, e, s.last), errandCut: e.id };
+  },
+  // дело началось при открытой вкладке — лягушка остаётся дома, без находки
+  errandSkip(s) {
+    const e = currentErrand(s, s.last);
+    return e ? { ...s, errandCut: e.id } : s;
+  },
+  seenErrands(s) {
+    return { ...s, errandsSeenAt: s.last };
+  },
+});

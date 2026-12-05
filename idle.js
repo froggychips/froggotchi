@@ -452,6 +452,391 @@ export const ACTIONS = {
       o.main.face = { _w: env(t, a.dur, 700, 700), ...eyesOn(k), lid: 0.35, brow: 0.1, mouth: 0.55 };
     },
   },
+
+  // ---------------- v0.9 занятия с тобой (kind 'play': только по кнопке, weight 0) ----------------
+  // Получают клики через idle.signal({ x, y }) (доли FS от якоря) и курсор — через world.pointer.
+
+  // мячик: клик по пруду — мячик летит туда, лягушка прыгает и отбивает его носом к тебе
+  ball: {
+    kind: 'play', firm: true, ok: (c) => c.grown && !c.reduced, weight: () => 0,
+    start(a, c, R) {
+      a.dur = 1e9; a.side = R() < 0.5 ? -1 : 1;
+      a.obj = { kind: 'ball', x: 0.62 * a.side, y: 0.36, rot: 0, show: true, h: 0 };
+      a.phase = 'wait'; a.since = 0; a.n = 0;
+    },
+    frame(a, t, c, o, x) {
+      const b = a.obj, m = o.main, W = c.water ?? WATER;
+      const sig = a.signals.shift();
+      if (sig && (a.phase === 'wait' || a.phase === 'back')) {
+        a.phase = 'throw'; a.at = t; a.n++;
+        a.from = { x: b.x, y: b.y };
+        a.to = { x: clamp(sig.x, -1.7, 1.7), y: clamp(Math.max(sig.y, W + 0.02), W + 0.02, 0.75) };
+      }
+      const arc = (q, P, Q, h) => ({ x: lerp(P.x, Q.x, q), y: lerp(P.y, Q.y, q) - h * Math.sin(q * Math.PI) });
+      const T = t - (a.at ?? 0);
+      if (a.phase === 'wait') {
+        // ждёт броска: подпрыгивает от нетерпения, смотрит на мячик
+        b.h = 0.01 * Math.sin(t / 300);
+        m.offset = { x: 0, y: -0.02 * Math.max(0, Math.sin(t / 260)) };
+        m.face = { _w: smooth(ramp(t, 0, 400)), ...eyesOn(b), lid: 0.2, brow: 0.6, mouth: 0.8 };
+        if (t - a.since > 20000) a.dur = t + 600; // заскучала — игра кончилась
+      } else if (a.phase === 'throw') { // мячик летит, лягушка следит
+        const q = clamp01(T / 650);
+        Object.assign(b, arc(q, a.from, a.to, 0.7)); b.rot += 0.25;
+        m.face = { _w: 1, ...eyesOn(b), lid: 0.15, brow: 0.5, mouth: 0.6 };
+        if (q >= 1) { x.ripple(b.x, b.y, 0.3); x.splash(b.x, b.y); a.phase = 'go'; a.at = t; a.dir = Math.sign(a.to.x) || 1; }
+      } else if (a.phase === 'go') { // прыжок к мячику
+        const q = clamp01(T / 750);
+        const tgt = { x: a.to.x - 0.18 * a.dir, y: a.to.y + 0.2 };
+        m.offset = arc(q, { x: 0, y: 0 }, tgt, 0.45);
+        m.tilt = 0.18 * a.dir * Math.sin(q * Math.PI);
+        m.water = q > 0.75;
+        m.face = { _w: 1, ...eyesOn({ x: b.x - m.offset.x, y: b.y - m.offset.y }), lid: 0.2, mouth: 0.5 };
+        b.h = 0.012 * Math.sin(t / 200);
+        if (q >= 1) { x.ripple(tgt.x, W + 0.1, 0.4); a.phase = 'boop'; a.at = t; a.tgt = tgt; }
+      } else if (a.phase === 'boop') { // носом — к тебе (к курсору) или к кувшинке
+        m.water = true;
+        m.offset = { x: a.tgt.x, y: a.tgt.y + 0.02 * Math.sin(T / 120) };
+        const nod = Math.sin(clamp01(T / 350) * Math.PI);
+        m.tilt = 0.12 * a.dir * nod;
+        m.face = { _w: 1, lid: 0.25, mouth: 0.9, joy: T > 200 ? 1 : 0 };
+        if (T > 250 && !a.kicked) {
+          a.kicked = true; a.from = { x: b.x, y: b.y };
+          const p = c.pointer;
+          a.back = p ? { x: clamp(p.x, -1.5, 1.5), y: clamp(Math.max(p.y, W + 0.02), W + 0.02, 0.7) } : { x: 0.62 * -a.dir, y: 0.36 };
+          o.croak = 'pet';
+        }
+        if (a.kicked) { const q = clamp01((T - 250) / 700); Object.assign(b, arc(q, a.from, a.back, 0.6)); b.rot -= 0.2; }
+        if (T > 950) { x.ripple(b.x, b.y, 0.25); a.phase = 'home'; a.at = t; a.kicked = false; }
+      } else if (a.phase === 'home') { // домой на кувшинку
+        const q = clamp01(T / 700);
+        m.offset = arc(q, a.tgt, { x: 0, y: 0 }, 0.4);
+        m.water = q < 0.3;
+        m.face = { _w: 1, lid: 0.3, mouth: 0.7 };
+        b.h = 0.01 * Math.sin(t / 250);
+        if (q >= 1) { x.ripple(0, 0.16, 0.35); a.phase = 'wait'; a.since = t; }
+      }
+      m.onPad = a.phase === 'wait' ? 'home' : a.phase === 'boop' ? 'water' : 'air';
+    },
+  },
+
+  // прятки: ныряет и прячется за камышами, кувшинкой или камнем — ищи кликом
+  seek: {
+    kind: 'play', firm: true, ok: (c) => c.grown && !c.reduced, weight: () => 0,
+    start(a, c, R) {
+      a.dur = 1e9;
+      a.objs = [
+        { kind: 'reeds', x: -1.4, y: 0.2, show: true, shake: -1e9 },
+        { kind: 'lilyHide', x: 1.35, y: 0.38, show: true, shake: -1e9 },
+        { kind: 'rock', x: 0.35, y: 0.58, show: true, shake: -1e9 },
+      ];
+      a.spot = Math.floor(R() * 3);
+      a.phase = 'hide'; a.wrong = 0; a.hint = 0;
+    },
+    frame(a, t, c, o, x) {
+      const m = o.main, W = c.water ?? WATER, S = a.objs[a.spot];
+      for (const p of a.objs) p.wob = Math.max(0, 1 - (t - p.shake) / 600);
+      const sig = a.signals.shift();
+      if (a.phase === 'hide') { // хихикает и ныряет
+        if (t < 900) m.face = { _w: 1, lid: 0.25, mouth: 0.9, joy: 1, look: 0, lookY: 0 };
+        else {
+          const q = clamp01((t - 900) / 600);
+          m.water = true;
+          m.offset = { x: lerp(0, S.x * 0.4, q), y: lerp(0, 1.4, q * q) - 0.3 * Math.sin(q * Math.PI) };
+          x.once('dive', m.offset.y > W, () => { x.ripple(m.offset.x, W, 0.5); x.splash(m.offset.x, W); });
+          if (q >= 1) { a.phase = 'hidden'; a.at = t; }
+        }
+      } else if (a.phase === 'hidden') {
+        m.hidden = true; m.offset = { x: S.x, y: 1.4 };
+        const T = t - a.at;
+        // подсказка: через 7 с и потом раз в 5 с укрытие хихикает
+        if (T > 7000 && Math.floor((T - 7000) / 5000) >= a.hint) { a.hint++; S.shake = t; x.airBubble(S.x, S.y - 0.15); }
+        if (sig) {
+          let best = -1, bd = 0.42;
+          a.objs.forEach((p, i) => { const d = Math.hypot(p.x - sig.x, p.y - sig.y); if (d < bd) { bd = d; best = i; } });
+          if (best === a.spot) { a.phase = 'found'; a.at = t; a.self = false; }
+          else if (best >= 0) { a.objs[best].shake = t; x.ripple(a.objs[best].x, a.objs[best].y, 0.2); if (++a.wrong >= 3) { a.phase = 'found'; a.at = t; a.self = true; } }
+        }
+        if (T > 30000) { a.phase = 'found'; a.at = t; a.self = true; }
+      } else if (a.phase === 'found') { // выпрыгивает из укрытия
+        const T = t - a.at;
+        S.shake = Math.max(S.shake, a.at);
+        // выныривает сбоку от укрытия, чтобы бутон/камень не лёг ей на морду
+        const side = S.x > 0.6 ? -1 : S.x < -0.6 ? 1 : -1;
+        const pos = { x: S.x + side * 0.42, y: S.y + 0.12 };
+        if (T < 1600) {
+          const k = smooth(clamp01(T / 350));
+          m.water = true;
+          m.offset = { x: pos.x, y: lerp(pos.y + 0.6, pos.y, k) - 0.05 * Math.sin(clamp01(T / 350) * Math.PI) };
+          m.face = { _w: 1, lid: 0.2, mouth: 1, joy: 1, brow: 0, look: -Math.sign(S.x) * 0.5 };
+          x.once('pop', true, () => { x.ripple(pos.x, W, 0.45); x.splash(pos.x, W); o.croak = 'pet'; });
+          x.once('heart', T > 400, () => (a.self ? x.cloud('main', 'dots', 1300) : x.heart(pos.x, pos.y - 0.85)));
+        } else { // домой
+          const q = clamp01((T - 1600) / 700);
+          m.offset = { x: pos.x * (1 - smooth(q)), y: pos.y * (1 - q) - 0.4 * Math.sin(q * Math.PI) };
+          m.water = q < 0.3;
+          m.face = { _w: 1, lid: 0.3, mouth: 0.8 };
+          if (q >= 1) { x.ripple(0, 0.16, 0.35); a.dur = t + 500; a.phase = 'done'; }
+        }
+      } else m.face = { _w: 1, mouth: 0.8, lid: 0.3 };
+      for (const p of a.objs) p.alpha = a.phase === 'done' ? 1 - clamp01((t - (a.dur - 500)) / 500) : smooth(clamp01(t / 500));
+      m.onPad = a.phase === 'hidden' ? 'water' : a.phase === 'done' ? 'home' : 'air';
+    },
+  },
+
+  // покорми с руки: муха у курсора; поднёс ко рту — ловит языком (до трёх мух)
+  feed: {
+    kind: 'play', firm: true, ok: (c) => c.grown, weight: () => 0,
+    start(a) { a.dur = 1e9; a.obj = { kind: 'gnat', x: 0, y: -2, show: false, right: true }; a.n = 0; a.snap = null; a.lost = 0; },
+    frame(a, t, c, o, x) {
+      const g = a.obj, m = o.main, p = c.pointer;
+      if (a.snap == null) {
+        if (p) { g.show = true; g.x = p.x + 0.06; g.y = p.y - 0.04; g.right = p.x < 0; a.lost = t; }
+        else g.show = false;
+        const head = { x: 0.05, y: -0.55 };
+        if (g.show && Math.hypot(g.x - head.x, g.y - head.y) < 0.55 && t > (a.next ?? 300)) { a.snap = t; a.from = { x: g.x, y: g.y }; }
+        m.face = g.show ? { _w: 1, ...eyesOn(g), lid: 0.12, brow: 0.6, mouth: 0.45, mouthOpen: 0.08 } : { _w: 1, lid: 0.35, mouth: 0.4 };
+        if (t - a.lost > 10000 || t > 40000) a.dur = t + 400;
+      } else {
+        const T = t - a.snap;
+        if (T < 160) { const q = T / 160; g.x = lerp(a.from.x, TONGUE_TIP.x, q); g.y = lerp(a.from.y, TONGUE_TIP.y, q); }
+        else g.show = false;
+        const tongue = T < 400 ? Math.sin((T / 400) * Math.PI) : 0;
+        m.face = { _w: 1, tongue, look: 0, lookY: 0, lid: 0.3, mouth: 0.9, joy: T > 300 && T < 1300 ? 1 : 0, sac: T > 350 && T < 800 ? 0.8 : 0 };
+        x.once(`fed${a.n}`, T > 250, () => { o.events.push({ type: 'fed', x: TONGUE_TIP.x, y: TONGUE_TIP.y }); o.croak = 'fly'; });
+        if (T > 1400) { a.snap = null; a.n++; a.next = t + 500; if (a.n >= 3) { a.dur = t + 900; } }
+      }
+    },
+  },
+
+  // дождик: тучка над прудом, капли и круги; лягушка ловит капли ртом
+  rain: {
+    // зимой из той же тучки идёт снег: хлопья медленные, на лёд падают без кругов
+    kind: 'play', firm: true, ok: (c) => !c.reduced, tadpole: true, weight: () => 0,
+    start(a, c) { a.snow = c.season === 'winter'; a.dur = 13000; a.obj = { kind: 'raincloud', x: -2.2, y: -1.18, show: true, snow: a.snow }; },
+    frame(a, t, c, o, x) {
+      const g = a.obj, W = c.water ?? WATER, d = a.dur;
+      g.x = t < 1500 ? lerp(-2.2, 0.1, smooth(t / 1500)) : t > d - 1500 ? lerp(0.1, 2.4, smooth((t - d + 1500) / 1500)) : 0.1 + Math.sin(t / 2000) * 0.08;
+      const raining = t > 1300 && t < d - 1200;
+      if (raining) x.every('drop', a.snow ? 110 : 45, t, () => x.rainDrop(g.x + (x.R() - 0.5) * 2.2, g.y + 0.25, x.R() < 0.6 ? W + 0.02 + x.R() * 0.5 : -0.02, a.snow));
+      const e = env(t, d, 800, 900);
+      const gulp = raining && Math.floor(t / 1700) % 2 === 0 && (t % 1700) < 500;
+      o.main.face = c.grown
+        ? { _w: e, look: 0, lookY: -0.9, lid: raining ? 0.25 : 0.3, brow: 0.1, mouth: 0.85, mouthOpen: raining ? 0.35 : 0, joy: gulp ? 1 : 0, sac: gulp ? 0.5 : 0 }
+        : { _w: e, lookY: -0.5, mouth: 0.8 };
+      x.every('croak', 3400, t, () => { if (raining && c.grown) o.croak = 'pet'; });
+      x.once('dry', t > d - 900, () => { if (c.grown && !a.snow) x.wear(false); });
+    },
+  },
+
+  // ---------------- v0.9 своя жизнь: самостоятельные занятия ----------------
+
+  // охота на стрекозу: выслеживает, приседает, язык — поймала или промахнулась и смутилась
+  hunt: {
+    kind: 'big', ok: (c) => c.grown && !c.reduced && c.season !== 'winter' && !c.night, weight: () => 2.5,
+    start(a, c, R) {
+      a.dur = 6400;
+      a.hit = R() < 0.55;
+      a.side = R() < 0.5 ? -1 : 1;
+      a.obj = { kind: 'dragonfly', x: -1.6 * a.side, y: -1.5, rot: 0, show: true, right: a.side > 0 };
+      a.ph = R() * 6;
+    },
+    frame(a, t, c, o, x) {
+      const g = a.obj, HIT = 3300, m = o.main;
+      if (t < HIT) { // кружит и подлетает ко рту
+        const q = t / HIT;
+        g.x = lerp(-1.6 * a.side, TONGUE_TIP.x, smooth(q)) + Math.sin(q * 11 + a.ph) * 0.25 * (1 - q);
+        g.y = lerp(-1.5, TONGUE_TIP.y - 0.05, smooth(q)) + Math.cos(q * 8 + a.ph) * 0.12 * (1 - q);
+        g.right = Math.cos(q * 11 + a.ph) > 0;
+      } else if (a.hit) g.show = t < HIT + 150;
+      else { // промах: стрекоза удирает вверх
+        const q = (t - HIT) / 900;
+        g.x = TONGUE_TIP.x + q * 1.4 * a.side; g.y = TONGUE_TIP.y - 0.05 - q * 1.3; g.right = a.side > 0;
+        g.show = q < 1;
+      }
+      const tongue = t > HIT - 200 && t < HIT + 200 ? Math.sin(((t - HIT + 200) / TONGUE_MS) * Math.PI) : 0;
+      const e = env(t, a.dur, 500, 700);
+      const crouch = smooth(ramp(t, 2300, 3100)) * (1 - smooth(ramp(t, HIT, HIT + 300)));
+      m.offset = { x: 0, y: 0.03 * crouch - 0.06 * Math.sin(clamp01((t - HIT) / 400) * Math.PI) };
+      m.scale = 1 - 0.025 * crouch;
+      if (t < HIT) m.face = { _w: e, tongue, ...eyesOn(g), lid: 0.12, brow: -0.35 * crouch + 0.2 * (1 - crouch), mouth: 0.2 };
+      else if (a.hit) m.face = { _w: e, tongue, look: 0, lookY: 0, lid: 0.3, mouth: 0.9, brow: 0, joy: t > HIT + 300 && t < HIT + 1500 ? 1 : 0, sac: t > HIT + 300 && t < HIT + 800 ? 0.8 : 0 };
+      else {
+        const k = smooth(ramp(t, HIT + 700, HIT + 1300));
+        m.face = { _w: e, tongue, ...(k < 0.5 ? eyesOn(g) : { look: -0.8 * a.side, lookY: 0.4 }), lid: 0.45, brow: 0.85, mouth: -0.15 };
+        x.once('oops', t > HIT + 1300, () => x.cloud('main', 'dots', 1500));
+      }
+    },
+  },
+
+  // пускает пузыри и провожает их взглядом
+  bubbles: {
+    kind: 'small', ok: (c) => c.grown && !c.reduced, weight: () => 2.5,
+    start(a, c, R) { a.n = 3 + Math.floor(R() * 3); a.dur = a.n * 650 + 2600; a.last = null; },
+    frame(a, t, c, o, x) {
+      const mouth = MOUTH[c.stage] ?? MOUTH.adult;
+      const i = Math.floor(t / 650);
+      const blowing = i < a.n;
+      if (blowing) x.once(`b${i}`, (t % 650) > 250, () => { a.last = x.airBubble(mouth.x - 0.04, mouth.y - 0.02); });
+      const puff = blowing ? Math.max(0, Math.sin(((t % 650) / 650) * Math.PI)) : 0;
+      const lb = a.last;
+      o.main.face = {
+        _w: env(t, a.dur, 400, 600), mouth: 0.05, mouthOpen: 0.15 * puff, sac: 0.35 * puff, lid: 0.3, brow: 0.15,
+        ...(lb ? eyesOn({ x: lb.x, y: lb.y }) : { look: -0.3, lookY: -0.2 }),
+      };
+    },
+  },
+
+  // загорает в тёмных очках, откинувшись назад
+  sunbathe: {
+    kind: 'big', quiet: true, ok: (c) => c.grown && !c.night && c.season !== 'winter' && c.mood > 40, weight: () => 1.8,
+    start(a, c, R) { a.dur = 9000 + R() * 4000; },
+    frame(a, t, c, o) {
+      const e = env(t, a.dur, 900, 900);
+      o.main.tilt = -0.07 * e;
+      o.main.offset = { x: 0, y: 0.01 * e };
+      o.main.face = { _w: e, lid: 0.85, brow: 0, mouth: 0.75, lookY: -0.3, shades: e > 0.35, look: 0 };
+    },
+  },
+
+  // зарядка: приседания, капелька пота и гордая морда
+  exercise: {
+    kind: 'small', ok: (c) => c.grown && !c.reduced && c.energy > 45 && !c.night, weight: () => 1.6,
+    start(a, c, R) { a.n = 3 + Math.floor(R() * 3); a.dur = a.n * 700 + 2200; },
+    frame(a, t, c, o, x) {
+      const rep = a.n * 700;
+      const e = env(t, a.dur, 300, 500);
+      if (t < rep) {
+        const q = Math.abs(Math.sin((t / 700) * Math.PI));
+        o.main.offset = { x: 0, y: 0.045 * q };
+        o.main.scale = 1 - 0.03 * q;
+        o.main.face = { _w: e, lid: 0.35, brow: -0.45, mouth: 0.1, mouthOpen: 0.12 * q, lookY: -0.1 };
+      } else {
+        x.once('sweat', true, () => x.wear(false));
+        o.main.face = { _w: e, lid: 0.3, brow: 0, mouth: 0.85, joy: t < rep + 1200 ? 1 : 0 };
+        o.main.offset = { x: 0, y: -0.01 * Math.sin(clamp01((t - rep) / 500) * Math.PI) };
+      }
+    },
+  },
+
+  // водомерка скользит по воде — следит и наклоняет голову
+  strider: {
+    kind: 'small', ok: (c) => c.grown && !c.reduced && c.season !== 'winter', weight: () => 2,
+    start(a, c, R) {
+      a.dur = 6500;
+      a.dir = R() < 0.5 ? 1 : -1;
+      a.y = (c.water ?? WATER) + 0.06 + R() * 0.06;
+      a.obj = { kind: 'strider', x: -1.4 * a.dir, y: a.y, show: true, right: a.dir > 0 };
+    },
+    frame(a, t, c, o, x) {
+      const g = a.obj;
+      // рывками: скольжение — пауза
+      const step = 900, k = Math.floor(t / step), f = (t % step) / step;
+      const pos = (n) => -1.4 * a.dir + n * (2.8 / 7) * a.dir;
+      g.x = lerp(pos(k), pos(k + 1), smooth(clamp01(f * 1.6)));
+      g.show = t < a.dur - 200;
+      x.every('dimple', step, t, () => x.ripple(g.x, g.y, 0.08));
+      const e = env(t, a.dur, 600, 700);
+      o.main.face = { _w: e, ...eyesOn(g), lid: 0.3, brow: 0.3, mouth: 0.45 };
+      o.main.tilt = clamp(g.x * 0.06, -0.06, 0.06) * e;
+    },
+  },
+
+  // рыбка выпрыгивает из воды — лягушка машет ей лапкой
+  fishWave: {
+    kind: 'small', ok: (c) => c.grown && !c.reduced && c.season !== 'winter', weight: () => 1.8,
+    start(a, c, R) {
+      a.dur = 5200;
+      a.side = R() < 0.5 ? -1 : 1;
+      a.x0 = 0.75 * a.side; a.x1 = 1.25 * a.side;
+      a.obj = { kind: 'fish', x: a.x0, y: c.water ?? WATER, rot: 0, show: false, right: a.side > 0 };
+    },
+    frame(a, t, c, o, x) {
+      const g = a.obj, W = c.water ?? WATER;
+      x.once('notice', t > 600, () => x.ripple(a.x0, W, 0.25));
+      if (t > 1300 && t < 2300) {
+        const q = (t - 1300) / 1000;
+        g.show = true;
+        g.x = lerp(a.x0, a.x1, q);
+        g.y = W - 0.42 * Math.sin(q * Math.PI);
+        g.rot = (q - 0.5) * 2.2 * a.side;
+        x.once('jump', true, () => { x.ripple(a.x0, W, 0.3); x.splash(a.x0, W); });
+      } else g.show = false;
+      x.once('land', t > 2300, () => { x.ripple(a.x1, W, 0.35); x.splash(a.x1, W); });
+      const e = env(t, a.dur, 400, 600);
+      const wave = t > 2300 && t < 4300 ? Math.sin(((t - 2300) / 2000) * Math.PI) : 0;
+      o.main.face = {
+        _w: e, ...eyesOn(t < 2400 ? { x: g.show ? g.x : a.x0, y: g.show ? g.y : W } : { x: a.x1, y: W }),
+        lid: t > 1300 && t < 2300 ? 0.1 : 0.3, brow: 0.2, mouth: 0.8, paw: wave, joy: t > 1500 && t < 2300 ? 1 : 0,
+      };
+    },
+  },
+
+  // складывает башенку из камешков; верхний иногда скатывается в воду
+  pebbles: {
+    kind: 'big', ok: (c) => c.grown && !c.reduced, weight: () => 1.5,
+    start(a, c, R) {
+      a.dur = 7600;
+      a.side = R() < 0.5 ? -1 : 1;
+      a.fall = R() < 0.4;
+      const bx = 0.52 * a.side;
+      a.objs = [
+        { kind: 'pebble', x: bx, y: 0.06, r: 0.055, show: false, tone: 0 },
+        { kind: 'pebble', x: bx + 0.005, y: -0.03, r: 0.045, show: false, tone: 1 },
+        { kind: 'pebble', x: bx - 0.004, y: -0.1, r: 0.034, show: false, tone: 2 },
+      ];
+    },
+    frame(a, t, c, o, x) {
+      const P = a.objs, W = c.water ?? WATER;
+      P.forEach((p, i) => { p.show = t > 900 + i * 1300; x.once(`put${i}`, p.show, () => x.pop(p.x, p.y)); });
+      const look = P[Math.min(2, Math.floor(Math.max(0, t - 600) / 1300))];
+      const e = env(t, a.dur, 500, 600);
+      const nod = (t > 900 && t < 4800) ? 0.012 * Math.max(0, Math.sin(((t - 900) % 1300) / 1300 * Math.PI * 2)) : 0;
+      o.main.offset = { x: 0.04 * a.side * e, y: nod };
+      if (t < 5000) o.main.face = { _w: e, ...eyesOn(look), lid: 0.3, brow: 0.35, mouth: 0.4 };
+      else if (!a.fall) o.main.face = { _w: e, ...eyesOn(P[1]), lid: 0.35, brow: 0, mouth: 0.9, joy: t < 6200 ? 1 : 0 };
+      else {
+        const q = clamp01((t - 5200) / 700);
+        const top = P[2];
+        if (t > 5200) { top.x = P[1].x + 0.3 * a.side * q; top.y = lerp(-0.1, W + 0.02, q * q); top.show = q < 1; }
+        x.once('plop', q >= 1, () => { x.ripple(top.x, W, 0.25); x.splash(top.x, W); });
+        o.main.face = { _w: e, ...eyesOn(top), lid: t > 5300 && t < 5900 ? 0.05 : 0.4, brow: 0.85, mouth: q < 1 ? 0 : 0.35 };
+      }
+      // в конце камешки остаются, пока действие гаснет
+      for (const p of P) p.alpha = 1 - smooth(ramp(t, a.dur - 700, a.dur));
+    },
+  },
+
+  // вернулась по делам (newtab запускает при возвращении): приплывает с края и запрыгивает
+  comeback: {
+    kind: 'big', firm: true, ok: (c) => c.grown && !c.reduced, weight: () => 0,
+    start(a, c, R) { a.dur = 4200; a.side = R() < 0.5 ? -1 : 1; },
+    frame(a, t, c, o, x) {
+      const m = o.main, W = c.water ?? WATER, S = { x: 0.38 * a.side, y: 0.6 };
+      if (t < 1500) { // плывёт, видна голова
+        const q = smooth(t / 1500);
+        m.water = true;
+        m.offset = { x: lerp(1.7 * a.side, S.x, q), y: S.y + Math.sin(t / 180) * 0.01 };
+        m.face = { _w: 1, look: -0.5 * a.side, lid: 0.3, mouth: 0.6, brow: 0.1 };
+        x.every('wake', 260, t, () => x.ripple(m.offset.x + 0.12 * a.side, W, 0.18));
+        m.onPad = 'water';
+      } else if (t < 2200) { // прыжок на кувшинку
+        const q = (t - 1500) / 700;
+        m.offset = { x: S.x * (1 - smooth(q)), y: S.y * (1 - q) - 0.4 * Math.sin(q * Math.PI) };
+        m.tilt = -0.15 * a.side * Math.sin(q * Math.PI);
+        m.face = { _w: 1, lid: 0.3, mouth: 0.5 };
+        x.once('up', true, () => { x.ripple(S.x, W, 0.4); x.splash(S.x, W); });
+        m.onPad = 'air';
+      } else { // дома: радуется
+        const q = (t - 2200) / 2000;
+        m.offset = { x: 0, y: 0.02 * Math.sin(Math.min(1, q * 3) * Math.PI) };
+        m.face = { _w: 1 - smooth(ramp(t, 3600, 4200)), lid: 0.3, mouth: 0.9, brow: 0, joy: q < 0.6 ? 1 : 0 };
+        x.once('land', true, () => { x.ripple(-0.45, 0.17, 0.35); x.ripple(0.45, 0.17, 0.35); x.wear(false); });
+        x.once('heart', t > 2500, () => x.cloud('main', 'heart', 1600));
+        m.onPad = 'home';
+      }
+    },
+  },
 };
 
 // направление взгляда на точку (доли FS от якоря): глаза примерно в (0, -0.57)
@@ -494,6 +879,10 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
   }
 
   function play(name) { if (ACTIONS[name]) forced = name; }
+  // занятия с тобой: клик по пруду (доли FS от якоря) — текущему действию
+  function signal(data) { if (act?.def.kind === 'play' && data) act.signals.push(data); }
+  // остановить текущее занятие (кнопка ещё раз, Esc) — плавно
+  function stop() { if (act?.def.kind === 'play' && !act.fade) act.fade = lastNow ?? 0; }
 
   function makeCtx(world, now) {
     const s = world.state ?? {};
@@ -513,6 +902,7 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
       kids: world.tadpoles ?? [],
       fly: world.fly ?? null,
       water: world.water ?? WATER,
+      pointer: world.pointer ?? null,
       mouseIdle: now - lastActivity,
     };
   }
@@ -532,6 +922,7 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
       if (!allowed(def, c)) continue;
       if (def.kind === 'big' && now < bigAt) continue;
       if (def.kind === 'stare' && now < stareAt) continue;
+      if (def.kind === 'play') continue; // занятия с тобой — только по кнопке
       // «большие» редкие из-за отката — когда откат прошёл, им заметно больше шансов
       const w = def.weight(c) * (def.kind === 'big' ? BIG_BOOST : 1);
       if (w > 0) out.push([name, w]);
@@ -552,7 +943,7 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
 
   function begin(name, c, now) {
     const def = ACTIONS[name];
-    act = { name, def, start: now, dur: 3000, fade: null, fired: new Set(), ticks: new Map() };
+    act = { name, def, start: now, dur: 3000, fade: null, fired: new Set(), ticks: new Map(), signals: [] };
     def.start?.(act, c, R);
     last = name;
     if (def.kind === 'big') bigAt = now + rand(75000, 120000);
@@ -631,7 +1022,7 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
       delete out.main.water;
     }
 
-    stepParticles(dt, now);
+    stepParticles(dt, now, out);
     out.animating = !!act || parts.length > 0;
     lastPlan = out;
     return out;
@@ -677,6 +1068,17 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
       pop(x, y) {
         parts.push({ type: 'pop', x, y, born: now, life: 350 });
       },
+      // капля дождя: падает до floor и там даёт кружок (если это вода)
+      rainDrop(x, y, floor, snow = false) {
+        if (snow) parts.push({ type: 'snowfall', x, y, vy: 0.42 + R() * 0.12, born: now, life: 9000, floor, r: 0.008 + R() * 0.008, ph: R() * 6 });
+        else parts.push({ type: 'rain', x, y, vy: 3.4, born: now, life: 3000, floor, water: floor > (c.water ?? WATER) });
+      },
+      // пузырь в воздухе: всплывает, покачиваясь, и лопается (возвращает частицу — за ней можно следить)
+      airBubble(x, y) {
+        const p = { type: 'airbub', x, y, vx: (R() - 0.5) * 0.08, vy: -0.16 - R() * 0.08, born: now, life: 2000 + R() * 900, r: 0.022 + R() * 0.018 };
+        parts.push(p);
+        return p;
+      },
       cloud(who, kind, life, at) {
         parts.push({ type: 'cloud', who, kind, born: now, life, at, text: kind === 'ask' ? labels.ask : null });
       },
@@ -687,13 +1089,25 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
     };
   }
 
-  function stepParticles(dt, now) {
+  function stepParticles(dt, now, out) {
     const sec = Math.min(dt, 100) / 1000;
+    // лопнувшие пузыри — хлопок на месте
+    for (const p of parts) if (p.type === 'airbub' && now - p.born >= p.life) parts.push({ type: 'pop', x: p.x, y: p.y, born: now, life: 350 });
     parts = parts.filter((p) => now - p.born < p.life);
     for (const p of parts) {
       if (p.type === 'drop') {
         p.vy += 3.2 * sec;
         p.x += p.vx * sec; p.y += p.vy * sec;
+      } else if (p.type === 'rain') {
+        p.y += p.vy * sec;
+        if (p.y >= p.floor) { p.life = 0; if (p.water) out.events.push({ type: 'ripple', x: p.x, y: p.floor, r: 0.06 }); }
+      } else if (p.type === 'snowfall') {
+        p.y += p.vy * sec;
+        p.x += Math.sin((now - p.born) / 500 + p.ph) * 0.0015;
+        if (p.y >= p.floor) p.life = 0;
+      } else if (p.type === 'airbub') {
+        p.y += p.vy * sec;
+        p.x += p.vx * sec + Math.sin((now - p.born) / 260) * 0.0012;
       } else if (p.type === 'bubble') {
         p.y = Math.max(p.top, p.y + p.vy * sec);
         p.x += Math.sin((now - p.born) / 120) * 0.0015;
@@ -715,11 +1129,20 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
     ctx.save();
 
     // мошка / снежинка / лепесток текущего действия
-    const obj = act?.obj;
-    if (obj?.show) {
+    for (const obj of [act?.obj, ...(act?.objs ?? [])]) {
+      if (!obj?.show) continue;
+      ctx.globalAlpha = obj.alpha ?? 1;
       if (obj.kind === 'gnat') drawGnat(ctx, X(obj.x), Y(obj.y), obj.right, now, dark, U / 300);
       else if (obj.kind === 'flake') drawSnowflake(ctx, X(obj.x), Y(obj.y), U * 0.028, obj.rot, dark);
+      else if (obj.kind === 'dragonfly') drawDragonfly(ctx, X(obj.x), Y(obj.y), obj.right, now, U / 300);
+      else if (obj.kind === 'strider') drawStrider(ctx, X(obj.x), Y(obj.y), obj.right, now, dark, U / 300);
+      else if (obj.kind === 'fish') drawFish(ctx, X(obj.x), Y(obj.y), obj.rot, obj.right, U / 300);
+      else if (obj.kind === 'pebble') drawPebble(ctx, X(obj.x), Y(obj.y), obj.r * U, obj.tone, dark);
+      else if (obj.kind === 'ball') drawBall(ctx, X(obj.x), Y(obj.y - (obj.h ?? 0)), U * 0.06, obj.rot ?? 0);
+      else if (obj.kind === 'raincloud') drawRainCloud(ctx, X(obj.x), Y(obj.y), U, dark, obj.snow);
+      else if (obj.kind === 'reeds' || obj.kind === 'lilyHide' || obj.kind === 'rock') drawHide(ctx, obj.kind, X(obj.x), Y(obj.y), U, obj.wob ?? 0, now, dark);
       else drawPetal(ctx, X(obj.x), Y(obj.y), U * 0.03, obj.rot);
+      ctx.globalAlpha = 1;
     }
 
     for (const p of parts) {
@@ -729,7 +1152,16 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
         ctx.globalAlpha = 1 - q * 0.6;
         ctx.fillStyle = dark ? 'rgba(170,205,225,.85)' : 'rgba(120,175,200,.9)';
         ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * U, 0, Math.PI * 2); ctx.fill();
-      } else if (p.type === 'bubble') {
+      } else if (p.type === 'rain') {
+        ctx.strokeStyle = dark ? 'rgba(190,215,235,.8)' : 'rgba(80,130,170,.75)';
+        ctx.lineWidth = Math.max(1, U * 0.004);
+        ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.y)); ctx.lineTo(X(p.x - 0.01), Y(p.y - 0.05)); ctx.stroke();
+      } else if (p.type === 'snowfall') {
+        ctx.fillStyle = dark ? 'rgba(235,242,248,.9)' : 'rgba(255,255,255,.95)';
+        ctx.strokeStyle = 'rgba(29,38,22,.35)';
+        ctx.lineWidth = Math.max(1, U * 0.002);
+        ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * U, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (p.type === 'bubble' || p.type === 'airbub') {
         ctx.globalAlpha = q > 0.85 ? (1 - q) / 0.15 : 1;
         const r = p.r * U;
         ctx.strokeStyle = dark ? 'rgba(210,230,240,.8)' : 'rgba(50,90,100,.7)';
@@ -779,7 +1211,7 @@ export function createIdle({ random = Math.random, lang = 'en' } = {}) {
     return { x: o.x - 0.18 * s, y: o.y + HEAD_TOP[c.stage] * s - 0.12, k: s };
   }
 
-  return { update, userActivity, setBusy, current, play, draw };
+  return { update, userActivity, setBusy, current, play, signal, stop, draw };
 }
 
 // ---------------------------------------------------------------- рисование мелочей
@@ -890,5 +1322,152 @@ function drawSigh(ctx, x, y, U, q, ink) {
   ctx.arc(x, y, r, 0.3, Math.PI * 1.6);
   ctx.arc(x - r * 1.3, y - r * 0.2, r * 0.7, 0, Math.PI * 1.5);
   ctx.stroke();
+  ctx.restore();
+}
+
+// ---- v0.9: стрекоза, водомерка, рыбка, камешек (k — масштаб от размера лягушки)
+
+function drawDragonfly(ctx, x, y, right, now, k) {
+  const s = Math.max(0.9, k * 1.7);
+  const flap = Math.sin(now / 22);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(right ? s : -s, s);
+  ctx.fillStyle = 'rgba(200,230,245,.55)';
+  ctx.strokeStyle = 'rgba(40,80,100,.45)';
+  ctx.lineWidth = 0.7;
+  for (const [wx, wy, a] of [[-1, -1, -0.35], [-1, 1, 0.35], [2, -1, -0.2], [2, 1, 0.2]]) {
+    ctx.beginPath();
+    ctx.ellipse(wx, wy * (3.6 + flap * 1.4), 6, 1.7, a * wy, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.fillStyle = '#2f7f9a';
+  ctx.beginPath(); ctx.ellipse(-5, 0, 7.5, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1f5c72';
+  ctx.beginPath(); ctx.ellipse(2.5, 0, 2.6, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(5.2, 0, 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawStrider(ctx, x, y, right, now, dark, k) {
+  const s = Math.max(0.9, k * 1.5);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(right ? s : -s, s);
+  ctx.strokeStyle = dark ? 'rgba(220,230,210,.85)' : 'rgba(29,38,22,.8)';
+  ctx.lineWidth = 0.8;
+  ctx.lineCap = 'round';
+  for (const [ax, bx, by] of [[2, 9, -3], [2, 9, 3], [0, -3, -6], [0, -3, 6], [-1, -10, -4], [-1, -10, 4]]) {
+    ctx.beginPath(); ctx.moveTo(ax, 0); ctx.quadraticCurveTo((ax + bx) / 2, by * 1.4, bx, by); ctx.stroke();
+    // ямки на воде под лапками
+    ctx.save(); ctx.globalAlpha *= 0.35;
+    ctx.beginPath(); ctx.ellipse(bx, by + 0.6, 1.4, 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = dark ? '#c9cfbc' : '#2d3324';
+  ctx.beginPath(); ctx.ellipse(0, 0, 4.5, 1.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawFish(ctx, x, y, rot, right, k) {
+  const s = Math.max(1, k * 2);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(right ? s : -s, s);
+  ctx.fillStyle = '#e8894a';
+  ctx.strokeStyle = 'rgba(29,38,22,.75)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-10, -3.5); ctx.lineTo(-10, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fbf1e2';
+  ctx.beginPath(); ctx.ellipse(1, 1.4, 4, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1d2616';
+  ctx.beginPath(); ctx.arc(4.2, -0.8, 0.8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawPebble(ctx, x, y, r, tone, dark) {
+  const fill = ['#9a9a8c', '#b5ab95', '#8c99a1'][tone % 3];
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = dark ? 'rgba(220,225,210,.8)' : 'rgba(29,38,22,.8)';
+  ctx.lineWidth = Math.max(1, r * 0.12);
+  ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.4, y - r * 0.3, r * 0.4, r * 0.18, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ---- v0.9 занятия: мячик, тучка, укрытия для пряток
+
+function drawBall(ctx, x, y, r, rot) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,40,50,.18)';
+  ctx.beginPath(); ctx.ellipse(x, y + r * 0.95, r * 0.9, r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  const seg = ['#e05a4f', '#fbf6e4', '#4a86c8', '#fbf6e4', '#f2c14e', '#fbf6e4'];
+  seg.forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, (i / 6) * Math.PI * 2, ((i + 1) / 6) * Math.PI * 2); ctx.closePath(); ctx.fill();
+  });
+  ctx.strokeStyle = '#1d2616';
+  ctx.lineWidth = Math.max(1, r * 0.1);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  ctx.beginPath(); ctx.ellipse(-r * 0.35, -r * 0.4, r * 0.3, r * 0.16, -0.6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawRainCloud(ctx, x, y, U, dark, snow = false) {
+  ctx.save();
+  ctx.fillStyle = snow ? (dark ? 'rgba(190,200,212,.92)' : 'rgba(222,230,238,.96)') : dark ? 'rgba(120,135,150,.92)' : 'rgba(150,165,180,.95)';
+  ctx.strokeStyle = 'rgba(29,38,22,.55)';
+  ctx.lineWidth = Math.max(1, U * 0.004);
+  const bumps = [[-0.8, 0.05, 0.22], [-0.45, -0.1, 0.3], [0, -0.17, 0.36], [0.45, -0.08, 0.3], [0.8, 0.06, 0.22], [0, 0.08, 0.3]];
+  const shape = () => { for (const [bx, by, br] of bumps) { ctx.moveTo(x + (bx + br) * U, y + by * U); ctx.ellipse(x + bx * U, y + by * U, br * U, br * U * 0.75, 0, 0, Math.PI * 2); } };
+  ctx.beginPath(); shape(); ctx.stroke();
+  ctx.beginPath(); shape(); ctx.fill();
+  ctx.restore();
+}
+
+// укрытия для пряток; wob 0..1 — подрагивание (подсказка / не тут)
+function drawHide(ctx, kind, x, y, U, wob, now, dark) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(now / 40) * 0.08 * wob);
+  const ink = 'rgba(29,38,22,.85)';
+  ctx.lineWidth = Math.max(1, U * 0.006);
+  ctx.strokeStyle = ink;
+  if (kind === 'reeds') {
+    for (const [dx, h, a] of [[-0.12, 0.62, -0.12], [-0.04, 0.78, -0.04], [0.05, 0.7, 0.06], [0.13, 0.55, 0.14], [0.0, 0.5, 0.0]]) {
+      ctx.fillStyle = dark ? '#4f6b3c' : '#6c8a4a';
+      ctx.beginPath();
+      ctx.moveTo(dx * U - 0.025 * U, 0);
+      ctx.quadraticCurveTo((dx + a * 0.5) * U, -h * 0.5 * U, (dx + a) * U, -h * U);
+      ctx.quadraticCurveTo((dx + a * 0.5) * U + 0.02 * U, -h * 0.5 * U, dx * U + 0.025 * U, 0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#7a5636';
+    ctx.beginPath(); ctx.ellipse(-0.04 * U, -0.66 * U, 0.025 * U, 0.08 * U, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (kind === 'lilyHide') {
+    ctx.fillStyle = dark ? '#4a6a3a' : '#6f9550';
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.28 * U, 0.1 * U, 0, 0.25, Math.PI * 2 - 0.25); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // бутон кувшинки — за ним и сидит
+    ctx.fillStyle = '#f2c6d2';
+    for (const a of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.ellipse(a * 0.12 * U, -0.1 * U, 0.06 * U, 0.14 * U, a * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#f6de9a';
+    ctx.beginPath(); ctx.arc(0, -0.06 * U, 0.035 * U, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.fillStyle = dark ? '#6f746b' : '#9a9a8c';
+    ctx.beginPath();
+    ctx.moveTo(-0.3 * U, 0.02 * U);
+    ctx.quadraticCurveTo(-0.28 * U, -0.3 * U, 0, -0.34 * U);
+    ctx.quadraticCurveTo(0.3 * U, -0.3 * U, 0.32 * U, 0.02 * U);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.beginPath(); ctx.ellipse(-0.1 * U, -0.22 * U, 0.08 * U, 0.03 * U, -0.3, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }

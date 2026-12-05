@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DECOR, ACHIEVEMENTS } from '../state.js';
+import { DECOR, ACHIEVEMENTS, ERRAND_KINDS } from '../state.js';
 import { SHOP_SKINS } from '../frog.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,6 +44,7 @@ function usedKeys() {
     use(`album_badges_hint_${a.key}`, 'ACHIEVEMENTS (album.js album_badges_hint_<key>)');
   }
   for (const [, key] of read('state.js').matchAll(/'(status_[a-z_]+)'/g)) use(key, 'state.js statusKey');
+  for (const k of ERRAND_KINDS) { use(`status_errand_${k}`, 'state.js statusKey (дела)'); use(`errand_${k}`, 'newtab.js errand_<kind>'); }
   for (const k of ['released', 'gifted', 'guest', 'partner']) use(`album_kind_${k}`, 'album.js album_kind_<kind>');
   for (const e of constList('options.js', 'GIFT_ERRORS')) use(`options_gift_err_${e}`, 'options.js GIFT_ERRORS');
   for (const k of constList('options.js', 'AMBIENT_KINDS')) use(`options_ambient_${k}_hint`, 'options.js AMBIENT_KINDS');

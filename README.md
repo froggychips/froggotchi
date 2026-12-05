@@ -14,7 +14,7 @@
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-6e8b4c">
   <img alt="No build step" src="https://img.shields.io/badge/build%20step-none-6e8b4c">
   <img alt="Privacy" src="https://img.shields.io/badge/data-stays%20in%20your%20browser-a6b982">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-102%20passing-6e8b4c">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-119%20passing-6e8b4c">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-1d2616">
 </p>
 
@@ -69,7 +69,9 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - A lily pad, ripples, reeds and cattails. Flies buzz by — **click one and the frog snaps it with its tongue**.
 - **Seasons**: snow, ice and a knitted scarf in winter, string lights and a party hat around New Year, floating leaves in autumn, dragonflies in summer.
 - **Weather follows mood**: rain when the frog is sad, sun when it's happy, a moon at night.
-- **The frog has a life of its own**: every so often it scratches, looks around, croaks with a puffed‑up throat, snaps at a gnat (and sometimes misses — on purpose, obviously), dives and comes back with a droplet or a strand of seaweed, hops to a neighbouring pad, dozes off, or just stares at you when you stop moving the mouse. A hungry frog follows flies with its eyes, a sad one sighs a bubble, and with a partner they chat in little speech clouds or lean on each other. It politely stops the moment you move the mouse.
+- **The frog has a life of its own**: every so often it scratches, looks around, croaks with a puffed‑up throat, snaps at a gnat (and sometimes misses — on purpose, obviously), dives and comes back with a droplet or a strand of seaweed, hops to a neighbouring pad, dozes off, or just stares at you when you stop moving the mouse. A hungry frog follows flies with its eyes, a sad one sighs a bubble, and with a partner they chat in little speech clouds or lean on each other. It politely stops the moment you move the mouse. Lately it also hunts dragonflies, blows bubbles, sunbathes in dark glasses, does squats, watches a pond skater, waves at a fish and stacks pebbles.
+- **Errands while you're away**: when the new tab is closed the frog doesn't just sit and wait — it goes off to catch dragonflies, collect shells, visit the neighbours, watch clouds or sing in the reeds. The toolbar icon shows what it's up to; open a tab mid‑errand and it swims back. Sometimes it brings a souvenir for the shelf, rarely a golden fly. A little card tells you what you missed.
+- **Toys** (the ball button in the corner): play ball, hide and seek behind reeds, a lily or a rock, feed it a gnat from your hand, or call a rain cloud — snow in winter.
 - Can be turned off in settings — you get Chrome's regular new tab back.
 
 ### ⏱ Focus mode
@@ -196,6 +198,7 @@ Parameters combine: `newtab.html?family=demo&season=summer&idle=chat`.
 
 ## Changelog
 
+- **0.9** — A life of its own: errands while you're away with finds and a "what you missed" card, toys (ball, hide and seek, hand‑feeding, rain/snow), seven new idle activities.
 - **0.8** — FroggyMarket: golden flies from Fly Swatter buy 10 frog skins, visible in visits too.
 - **0.7** — Pond mail: letters with notes and souvenirs, the shelf, a focus buddy, news about gifted and departed froglets.
 - **0.6** — To‑dos that feed the frog, idle life, Fly Swatter, postcards, visits, badges, reduce motion, tests.
@@ -213,7 +216,9 @@ Full notes are in [Releases](https://github.com/froggychips/froggotchi/releases)
 - **Ест закрытые вкладки.** Когда открыто больше 15, ей душно. «Вкладки‑зомби» можно съесть разом.
 - **Чувствует.** Сытость, настроение и бодрость видны по лицу. Засыпает, когда блокируешь экран, и сама ложится ночью. Не умирает.
 - **Пруд на новой вкладке**: мухи (клик — и язык), сезоны, погода по настроению, праздники, тихие звуки с кнопкой заглушения (**M**).
-- **Живёт сама**: чешется, квакает, ныряет, прыгает на соседнюю кувшинку, дремлет и смотрит на тебя, пока не трогаешь мышь.
+- **Живёт сама**: чешется, квакает, ныряет, прыгает на соседнюю кувшинку, охотится на стрекоз, пускает пузыри, загорает в тёмных очках, делает зарядку, машет рыбке, строит башенку из камушков, дремлет и смотрит на тебя, пока не трогаешь мышь.
+- **Дела без тебя**: пока новая вкладка закрыта, лягушка уходит по делам — ловить стрекоз, искать ракушки, в гости к соседям, смотреть на облака. На иконке видно, чем она занята; откроешь вкладку — приплывёт обратно. Иногда приносит сувенир на полочку, изредка золотую муху. Карточка расскажет, что ты пропустил.
+- **Игрушки** (кнопка‑мячик в углу): мячик, прятки за камышами, кувшинкой или камнем, покормить с руки, дождик (зимой — снежок).
 - **Фокус 25 минут** — сидит рядом и дремлет.
 - **Список дел** (**T**): сделанное дело превращается в муху, а когда закрыто всё за день, распускается кувшинка. Без штрафов.
 - **Растёт и заводит семью**: головастик → лягушонок → взрослая, пара, икра, лягушата. Лягушонка можно подарить другу.

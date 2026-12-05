@@ -1,14 +1,15 @@
 import {
   newState, advance, actions, needsAttention, isNight, inFocus, nightCheck, isZombie, markSleep, importState,
   familyTick, giftFroglet, acceptGift, decodeGift, todosTick, badgesTick,
-  newsTick, openLetter, decodeLetter,
+  newsTick, openLetter, decodeLetter, errandsTick, currentErrand,
 } from './state.js';
-import { drawFrog, faceFor } from './frog.js';
+import { drawFrog, faceFor, drawErrandBadge } from './frog.js';
 
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
 const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift', 'rename',
   'addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge',
-  'openLetter', 'letterSent', 'seenNews', 'removeSouvenir', 'buySkin', 'wearSkin'];
+  'openLetter', 'letterSent', 'seenNews', 'removeSouvenir', 'buySkin', 'wearSkin',
+  'errandBack', 'errandSkip', 'seenErrands'];
 // v0.6: действия с параметрами — получают сообщение целиком, ответ — новое состояние
 const WITH_ARGS = ['addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge',
   'letterSent', 'seenNews', 'removeSouvenir', 'buySkin', 'wearSkin'];
@@ -32,6 +33,8 @@ function update(fn) {
     s = todosTick(s, now);
     // весточки от ушедших в большой мир лягушат — по меткам времени
     s = newsTick(s, now);
+    // дела: закончившиеся, пока никто не смотрел, — в журнал, с находками
+    s = errandsTick(s, now);
     s = (await fn(s)) ?? s;
     // достижения: учёт ночей/утр и новые значки (после действия — оно тоже считается)
     s = badgesTick(s, now);
@@ -91,7 +94,15 @@ function iconData(face, size) {
   const c = new OffscreenCanvas(size, size);
   const ctx = c.getContext('2d');
   drawFrog(ctx, size, face);
+  // по делам: значок дела в углу (стрекоза, ракушка, облако…)
+  if (face.errand) { try { drawErrandBadge(ctx, size, face.errand); } catch { /* без значка */ } }
   return ctx.getImageData(0, 0, size, size);
+}
+// лицо для иконки: по делам — смотрит в сторону значка, довольная
+function iconFace(s, now) {
+  const face = faceFor(s, now);
+  const e = currentErrand(s, now);
+  return e ? { ...face, errand: e.kind, look: 0.8, lookY: -0.3, lid: 0.25, mouth: 0.6, brow: 0.2 } : face;
 }
 
 // Экономия батареи: иконку перерисовываем, только если лицо изменилось заметно.
@@ -136,7 +147,7 @@ let animating = false;
 async function render(s) {
   latest = s;
   const now = Date.now();
-  if (!animating) await setFace(faceFor(s, now));
+  if (!animating) await setFace(iconFace(s, now));
   let text = '';
   let color = '#c0392b';
   if (inFocus(s, now)) {
@@ -162,13 +173,13 @@ async function tongue() {
   try {
     for (let i = 0; i <= TONGUE_FRAMES; i++) {
       const p = 1 - Math.abs(1 - (2 * i) / TONGUE_FRAMES);
-      await setFace({ ...faceFor(latest, Date.now()), tongue: p });
+      await setFace({ ...iconFace(latest, Date.now()), tongue: p });
       if (i < TONGUE_FRAMES) await wait(TONGUE_MS / TONGUE_FRAMES);
     }
   } finally {
     animating = false;
     // финальный кадр — обычное лицо из актуального состояния
-    await setFace(faceFor(latest, Date.now())).catch(() => {});
+    await setFace(iconFace(latest, Date.now())).catch(() => {});
   }
 }
 

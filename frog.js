@@ -14,6 +14,7 @@
 //   yawn      0..1   зевок (рот вертикальным овалом, глаза прищурены)
 //   hat       null | 'hat' | 'crown' — головной убор между бугорками глаз
 //   glasses   bool   круглые очки
+//   shades    bool   тёмные очки (загорает); поверх своих, если есть
 //   stage     'tadpole' | 'froglet' | 'adult' — стадия роста
 //   scarf     bool   вязаный шарф (зима; головастику не рисуется)
 //   partyHat  bool   праздничный колпак (Новый год; вместо шляпы/короны)
@@ -306,7 +307,7 @@ function drawGrown(ctx, f, tiny, G, P) {
   if (f.sac > 0.02) drawSac(ctx, tiny, lw, P, clamp01(f.sac));
   if (f.paw > 0.02 && !tiny) drawPaw(ctx, lw, P, clamp01(f.paw));
   if (f.flower) drawEarFlower(ctx, tiny, lw, 83, 29, 1);
-  if (f.glasses) drawGlasses(ctx, tiny, lw, G.eyeR + 2.5);
+  if (f.glasses || f.shades) drawGlasses(ctx, tiny, lw, G.eyeR + 2.5, !!f.shades);
   if (f.seaweed) drawSeaweed(ctx, tiny, lw, 50, 30, 1);
   else if (f.partyHat) drawPartyHat(ctx, tiny, lw, 50, 27.5, 1);
   else if (f.holidayHat === 'witch') drawWitchHat(ctx, tiny, lw, 50, 27, 1);
@@ -821,12 +822,13 @@ function drawCrown(ctx, tiny, lw) {
 }
 
 // Круглые очки поверх глаз с перемычкой.
-function drawGlasses(ctx, tiny, lw, r = 13.5) {
+function drawGlasses(ctx, tiny, lw, r = 13.5, shades = false) {
   ctx.strokeStyle = INK;
   ctx.lineWidth = lw(3, 1.8);
   for (const cx of [31, 69]) {
     ctx.beginPath(); ctx.arc(cx, 41, r, 0, Math.PI * 2);
-    if (!tiny) { ctx.fillStyle = 'rgba(225,240,245,.1)'; ctx.fill(); }
+    if (shades) { ctx.fillStyle = 'rgba(24,30,22,.88)'; ctx.fill(); }
+    else if (!tiny) { ctx.fillStyle = 'rgba(225,240,245,.1)'; ctx.fill(); }
     ctx.stroke();
     if (!tiny) {
       ctx.save();
@@ -1517,3 +1519,60 @@ export function animateFace(face, state, now) {
 
 const smooth = (x) => x * x * (3 - 2 * x);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+// ---- v0.9 Дела: значок дела в углу иконки (кружок со знаком), size — сторона иконки.
+// Рисуется поверх лягушки; на 16 px — только самое главное.
+export function drawErrandBadge(ctx, size, kind) {
+  const r = size * 0.27, cx = size - r - size * 0.02, cy = r + size * 0.02;
+  const lw = Math.max(1, size / 20);
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.fillStyle = '#fbf6e4';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const k = r / 10; // знак в сетке ±10 вокруг центра
+  const P = (x, y) => [cx + x * k, cy + y * k];
+  const line = (pts, color, w = lw) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(...P(x, y)) : ctx.moveTo(...P(x, y)))); ctx.stroke(); };
+  const blob = (x, y, rx, ry, color, rot = 0) => { ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(...P(x, y), rx * k, ry * k, rot, 0, Math.PI * 2); ctx.fill(); };
+  switch (kind) {
+    case 'dragonflies': // стрекоза: тельце и две пары крыльев
+      blob(-3.4, -2.6, 4, 1.8, '#7fb6d8', -0.5); blob(3.4, -2.6, 4, 1.8, '#7fb6d8', 0.5);
+      blob(-3, 1.2, 3.4, 1.5, '#7fb6d8', 0.4); blob(3, 1.2, 3.4, 1.5, '#7fb6d8', -0.4);
+      line([[0, -5], [0, 7]], '#2f5d7a', lw * 1.3);
+      break;
+    case 'shells': { // ракушка-гребешок
+      ctx.fillStyle = '#e8a99a';
+      ctx.beginPath(); ctx.moveTo(...P(0, 6)); ctx.arc(...P(0, 6), 10 * k, Math.PI * 1.15, Math.PI * 1.85); ctx.closePath(); ctx.fill();
+      for (const x of [-3, 0, 3]) line([[0, 6], [x * 1.6, -2.5]], '#9a5a4c', lw * 0.8);
+      break;
+    }
+    case 'visit': // сердечко — в гости
+      ctx.fillStyle = '#d6606e';
+      ctx.beginPath();
+      ctx.moveTo(...P(0, 6));
+      ctx.bezierCurveTo(...P(-9, 0), ...P(-5, -8), ...P(0, -3));
+      ctx.bezierCurveTo(...P(5, -8), ...P(9, 0), ...P(0, 6));
+      ctx.fill();
+      break;
+    case 'clouds': // облачко
+      blob(-3.5, 1.5, 4, 3.2, '#9fb8cf'); blob(1, -1, 4.6, 4, '#9fb8cf'); blob(4.5, 2, 3.4, 2.8, '#9fb8cf'); blob(0, 3, 6, 2, '#9fb8cf');
+      break;
+    case 'dam': // веточка с листиком
+      line([[-7, 5], [7, -5]], '#7a5636', lw * 1.6);
+      blob(1.5, 2.5, 3.2, 1.6, '#6c8a4a', 0.6);
+      break;
+    case 'pearl': // жемчужина с бликом
+      blob(0, 0, 5.5, 5.5, '#dfe3ea'); blob(-1.8, -1.8, 1.6, 1.3, '#ffffff');
+      ctx.strokeStyle = '#8b93a3'; ctx.lineWidth = lw * 0.8; ctx.beginPath(); ctx.arc(...P(0, 0), 5.5 * k, 0, Math.PI * 2); ctx.stroke();
+      break;
+    case 'reeds': // нота — поёт в камышах
+      line([[3, -7], [3, 4]], INK, lw * 1.2);
+      line([[3, -7], [7, -5]], INK, lw * 1.2);
+      blob(0.5, 4.5, 3, 2.2, INK, -0.4);
+      break;
+    default: break;
+  }
+  ctx.restore();
+}

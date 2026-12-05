@@ -1621,5 +1621,128 @@
   },
   "skin_gold_fact": {
     "message": "For the most patient hunters. Like a golden fly, only a frog."
+  },
+  "status_errand_dragonflies": {
+    "message": "Off chasing dragonflies by the stream. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_shells": {
+    "message": "Looking for shells on the shore. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_visit": {
+    "message": "Swam over to visit the neighbours. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_clouds": {
+    "message": "Lying on a lily pad, watching clouds. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_dam": {
+    "message": "Building a little dam out of twigs. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_pearl": {
+    "message": "Diving for a pearl. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_reeds": {
+    "message": "Singing in the reeds. Back in ~$1 min.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "errand_dragonflies": {
+    "message": "chased dragonflies by the stream"
+  },
+  "errand_shells": {
+    "message": "looked for shells on the shore"
+  },
+  "errand_visit": {
+    "message": "visited the neighbours"
+  },
+  "errand_clouds": {
+    "message": "watched the clouds"
+  },
+  "errand_dam": {
+    "message": "built a twig dam"
+  },
+  "errand_pearl": {
+    "message": "dived for a pearl"
+  },
+  "errand_reeds": {
+    "message": "sang in the reeds"
+  },
+  "newtab_errands_title": {
+    "message": "While you were away"
+  },
+  "newtab_errands_back": {
+    "message": "Back home! While you were away:"
+  },
+  "newtab_errands_found": {
+    "message": "found: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_errands_gold": {
+    "message": "+1 golden fly"
+  },
+  "newtab_errands_ok": {
+    "message": "Nice"
+  },
+  "newtab_shelf_found": {
+    "message": "found it herself · $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_play": {
+    "message": "Play with the frog"
+  },
+  "play_ball": {
+    "message": "Ball"
+  },
+  "play_seek": {
+    "message": "Hide and seek"
+  },
+  "play_feed": {
+    "message": "Feed by hand"
+  },
+  "play_rain": {
+    "message": "Rain"
+  },
+  "play_snow": {
+    "message": "Snow"
   }
 }

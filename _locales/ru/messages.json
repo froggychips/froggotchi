@@ -1621,5 +1621,128 @@
   },
   "skin_gold_fact": {
     "message": "Для самых терпеливых охотников. Как золотая муха, только лягушка."
+  },
+  "status_errand_dragonflies": {
+    "message": "Ушла ловить стрекоз у ручья. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_shells": {
+    "message": "Ищет ракушки на берегу. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_visit": {
+    "message": "Уплыла в гости к соседям. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_clouds": {
+    "message": "Лежит на кувшинке и смотрит на облака. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_dam": {
+    "message": "Строит запруду из веточек. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_pearl": {
+    "message": "Ныряет за жемчужиной. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_errand_reeds": {
+    "message": "Поёт в камышах. Вернётся минут через $1.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "errand_dragonflies": {
+    "message": "ловила стрекоз у ручья"
+  },
+  "errand_shells": {
+    "message": "искала ракушки на берегу"
+  },
+  "errand_visit": {
+    "message": "плавала в гости к соседям"
+  },
+  "errand_clouds": {
+    "message": "смотрела на облака"
+  },
+  "errand_dam": {
+    "message": "строила запруду из веточек"
+  },
+  "errand_pearl": {
+    "message": "ныряла за жемчужиной"
+  },
+  "errand_reeds": {
+    "message": "пела в камышах"
+  },
+  "newtab_errands_title": {
+    "message": "Пока тебя не было"
+  },
+  "newtab_errands_back": {
+    "message": "Вернулась! Пока тебя не было:"
+  },
+  "newtab_errands_found": {
+    "message": "нашла: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_errands_gold": {
+    "message": "+1 золотая муха"
+  },
+  "newtab_errands_ok": {
+    "message": "Здорово"
+  },
+  "newtab_shelf_found": {
+    "message": "нашла сама · $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "newtab_play": {
+    "message": "Поиграть с лягушкой"
+  },
+  "play_ball": {
+    "message": "Мячик"
+  },
+  "play_seek": {
+    "message": "Прятки"
+  },
+  "play_feed": {
+    "message": "Покормить с руки"
+  },
+  "play_rain": {
+    "message": "Дождик"
+  },
+  "play_snow": {
+    "message": "Снежок"
   }
 }

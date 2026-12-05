@@ -184,6 +184,7 @@ function start() {
   let sceneT = performance.now(); // часы декора: = часы кадров, а при «меньше движения» — медленнее
   // безделье (idle.js): модуль грузится лениво, план кадра — в plan (null — модуля нет)
   let idleMod = null, idle = null, plan = null;
+  let lastFace = null; // отладка: __froggotchi.face()
 
   let W = 0, H = 0, dpr = 1;
   let S = 0;                 // размер взрослой лягушки, css px (от него считается сцена)
@@ -255,6 +256,7 @@ function start() {
     checkBloom();
     try { panel?.update(s); } catch {}
     try { mailShow(); } catch {}
+    try { errandsShow(); } catch {}
     wake();
   }
 
@@ -377,7 +379,14 @@ function start() {
     wake();
     if (giftEl.contains(e.target)) return;
     // свои панели и слои (дела, угловой ряд, гости, игра) — не пруд
-    if (e.target?.closest?.('.todo-panel, #todos, #corner, #visit, #game, #shelf, #shelf-tip, #news, #letter')) return;
+    if (e.target?.closest?.('.todo-panel, #todos, #corner, #visit, #game, #shelf, #shelf-tip, #news, #letter, #errands, #market, #play-tray')) return;
+    // занятия с тобой: клик по пруду — мячику или в прятки
+    const playing = idle?.current?.()?.name;
+    if (playing === 'ball' || playing === 'seek') {
+      idle.signal({ x: (e.clientX - (frogX + FS / 2)) / FS, y: (e.clientY - (frogY + FS)) / FS });
+      return;
+    }
+    if (playing === 'feed') return;
     const kid = frogletAt(e.clientX, e.clientY);
     if (kid) { openGift(kid, 'hover', true); return; }
     if (gift && gift.step !== 'code') closeGift();
@@ -2466,6 +2475,42 @@ function start() {
     if (score > 0 || gold > 0) chrome.runtime.sendMessage({ type: 'gameScore', score, gold }).then(show, () => {});
   });
 
+  // ----- v0.9 занятия с тобой: корзинка игрушек в углу -----
+  const playBtn = $('play-open');
+  const playTray = $('play-tray');
+  const PLAYS = ['ball', 'seek', 'feed', 'rain'];
+  function trayOpen(v) {
+    playTray.hidden = !v;
+    playBtn.setAttribute('aria-expanded', String(v));
+    if (v) {
+      // зимой «Дождик» идёт снегом
+      const rb = playTray.querySelector('[data-play="rain"]');
+      if (rb) { rb.querySelector('span').textContent = winter() ? '🌨' : '🌧'; rb.querySelector('b').textContent = t(winter() ? 'play_snow' : 'play_rain'); }
+      const cur = idle?.current?.()?.name;
+      for (const b of playTray.querySelectorAll('button')) b.classList.toggle('on', b.dataset.play === cur);
+    }
+  }
+  playBtn.addEventListener('click', (e) => { e.stopPropagation(); playBtn.blur(); trayOpen(playTray.hidden); });
+  playTray.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const b = e.target.closest('button[data-play]');
+    if (!b || !idle || !state) return;
+    const name = b.dataset.play;
+    trayOpen(false);
+    if (!PLAYS.includes(name)) return;
+    if (state.asleep) return; // спит — не до игр
+    if (idle.current?.()?.name === name) idle.stop();
+    else { idle.stop(); idle.play(name); }
+    idle.userActivity(performance.now());
+    wake();
+  });
+  addEventListener('click', () => { if (!playTray.hidden) trayOpen(false); });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!playTray.hidden) trayOpen(false);
+    else if (PLAYS.includes(idle?.current?.()?.name)) idle.stop();
+  });
+
   // ФроггиМаркет (v0.8): окрасы за золотых мух. Модуль ленивый, как «Мухобойка».
   const marketBtn = $('market-open');
   marketBtn.addEventListener('click', async (e) => {
@@ -2620,7 +2665,9 @@ function start() {
   function tipLines(it) {
     const from = str(it.from, 40).trim();
     const date = fmtDate(Number(it.at) || Date.now());
-    const lines = [souvName(it.kind), from ? t('newtab_shelf_from', [from, date]) : t('newtab_shelf_anon', [date])];
+    // находки из дел (lid er-…) — «нашла сама»
+    const found = !from && /^er-/.test(String(it.lid ?? ''));
+    const lines = [souvName(it.kind), from ? t('newtab_shelf_from', [from, date]) : t(found ? 'newtab_shelf_found' : 'newtab_shelf_anon', [date])];
     const note = str(receivedBy(it.lid)?.note, 120).trim();
     return { lines, note };
   }
@@ -3073,6 +3120,7 @@ function start() {
       neighbor: stage !== 'tadpole' ? neighborPad(rel) : null,
       tadpoles,
       fly: fly && fly.kind !== 'flake' ? rel(fly.x, fly.y) : null,
+      pointer: mouse ? rel(mouse.x, mouse.y) : null,   // для «покорми с руки» и мячика
     };
   }
 
@@ -3111,7 +3159,7 @@ function start() {
   let frames = 0;
   let rafId = 0, idleTimer = 0;
   // для тестов: сколько кадров нарисовано и что сейчас запланировано
-  globalThis.__froggotchi = { frames: () => frames, pending: () => (rafId ? 'raf' : idleTimer ? 'idle' : 'none'), idle: () => idle?.current?.() ?? null };
+  globalThis.__froggotchi = { frames: () => frames, pending: () => (rafId ? 'raf' : idleTimer ? 'idle' : 'none'), idle: () => idle?.current?.() ?? null, face: () => lastFace, plan: () => plan };
 
   function busy(now) {
     return !!fly || taskFlies.length > 0 || tongueAt >= 0 || hearts.length > 0 || pluses.length > 0 ||
@@ -3215,6 +3263,7 @@ function start() {
         else face.tongue = Math.max(face.tongue ?? 0, Math.sin(p * Math.PI)); // рот frog.js откроет сам
       }
       applyReaction(face, now);
+      lastFace = face;
       Frog.drawFrog(fctx, frogCv.width, face);
 
       // мухи (и снежинки) не летают, пока лягушка спит
@@ -3226,6 +3275,7 @@ function start() {
       for (const ev of plan.events ?? []) {
         if (ev.type === 'ripple' && !reduced) ripples.push({ x: ax + ev.x * FS, y: ay + ev.y * FS, at: sceneT, r: Math.max(8, ev.r * FS) });
         else if (ev.type === 'heart') hearts.push({ at: now, x: ax + ev.x * FS, y: ay + ev.y * FS });
+        else if (ev.type === 'fed') { pluses.push({ at: now, x: ax + ev.x * FS, y: ay + ev.y * FS }); send('eatFly'); }
       }
       if (plan.croak) play(plan.croak);
     }
@@ -3272,6 +3322,68 @@ function start() {
     startClock();
     wake();
   });
+
+  // ----- v0.9 дела: лягушка живёт своей жизнью, пока вкладка закрыта -----
+  // Открытая вкладка = лягушка дома. Дело, начатое ДО того, как на неё посмотрели, —
+  // возвращение с находкой (errandBack); начатое при открытой вкладке — пропуск (errandSkip).
+  const errandsEl = $('errands');
+  let visibleSince = document.hidden ? null : Date.now();
+  let errandBusy = false;
+  let errandsKey = '';
+  let welcome = null;        // { kind, find, gold } — только что вернулась
+  function errandCheck() {
+    if (errandBusy || !state || document.hidden || typeof State.currentErrand !== 'function') return;
+    let e = null;
+    try { e = State.currentErrand(state, Date.now()); } catch {}
+    if (!e) return;
+    const back = visibleSince == null || e.start < visibleSince;
+    errandBusy = true;
+    chrome.runtime.sendMessage({ type: back ? 'errandBack' : 'errandSkip' }).then((s) => {
+      errandBusy = false;
+      if (back) { welcome = { kind: e.kind, find: e.find, gold: e.gold }; try { idle?.play?.('comeback'); } catch {} play('pet'); }
+      show(s);
+    }, () => { errandBusy = false; });
+  }
+  setInterval(errandCheck, 30000);
+  document.addEventListener('visibilitychange', () => { visibleSince = document.hidden ? null : Date.now(); });
+
+  function errandLine(e) {
+    const p = el('p', null, t(`errand_${e.kind}`));
+    if (e.find && SOUV_EMOJI[e.find]) p.append(' ', el('span', 'errands-find', t('newtab_errands_found', [souvName(e.find)])));
+    if (e.gold) p.append(' ', el('span', 'errands-gold', t('newtab_errands_gold')));
+    return p;
+  }
+  function errandsShow() {
+    errandCheck();
+    let list = [];
+    try { list = typeof State.unseenErrands === 'function' ? State.unseenErrands(state) : []; } catch {}
+    list = list.filter((e) => e && typeof e === 'object').sort((a, b) => b.at - a.at);
+    const key = list.map((e) => e.id).join('|') + (welcome ? `:w${welcome.kind}` : '');
+    if (key === errandsKey) return;
+    errandsKey = key;
+    if (!list.length) { errandsEl.hidden = true; errandsEl.replaceChildren(); return; }
+    const card = el('div', 'errands-card');
+    card.setAttribute('role', 'status');
+    card.append(el('p', 'errands-title', t(welcome ? 'newtab_errands_back' : 'newtab_errands_title')));
+    const ul = el('ul');
+    for (const e of list.slice(0, 4)) {
+      const li = el('li');
+      li.append(errandLine(e), el('time', null, new Date(Number(e.at)).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })));
+      ul.append(li);
+    }
+    card.append(ul);
+    if (list.length > 4) card.append(el('p', 'errands-more', t('newtab_news_more', [String(list.length - 4)])));
+    const ok = el('button', 'errands-ok', t('newtab_errands_ok'));
+    ok.type = 'button';
+    ok.addEventListener('click', () => {
+      welcome = null;
+      errandsEl.hidden = true;
+      chrome.runtime.sendMessage({ type: 'seenErrands' }).then(show, () => {});
+    });
+    card.append(ok);
+    errandsEl.replaceChildren(card);
+    errandsEl.hidden = false;
+  }
 
   refreshSeason();
   layout();
