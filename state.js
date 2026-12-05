@@ -442,6 +442,8 @@ export const actions = {
     const first = !(s.log?.[day]?.games > 0);
     const g = num(gold) && gold > 0 ? Math.min(GOLD_PER_GAME_MAX, Math.floor(gold)) : 0;
     const wallet = Math.min(GOLD_MAX, Math.max(0, Math.floor(s.goldFlies ?? 0)) + g);
+    // раунд не доигран (счёт 0), но золотые мухи пойманы — только в кошелёк, игра дня не тратится
+    if (sc === 0) return g > 0 ? touched({ ...s, goldFlies: wallet }) : s;
     let out = touched({ ...s, flyBest: Math.max(s.flyBest ?? 0, sc), goldFlies: wallet });
     if (first) out = { ...out, satiety: clamp(out.satiety + Math.min(sc, 10)), mood: clamp(out.mood + 5) };
     return withDay(out, s.last, day, (e) => { inc(e, 'games'); e.flyRecord = Math.max(e.flyRecord || 0, sc); });

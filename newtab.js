@@ -2461,8 +2461,9 @@ function start() {
     // игра до v0.8 отдавала число, теперь — { score, gold }
     const score = Math.max(0, Math.floor(Number(typeof res === 'object' ? res?.score : res) || 0));
     const gold = Math.max(0, Math.floor(Number(typeof res === 'object' ? res?.gold : 0) || 0));
-    // ноль не отправляем: награда за первую игру дня не должна сгорать впустую
-    if (score > 0) chrome.runtime.sendMessage({ type: 'gameScore', score, gold }).then(show, () => {});
+    // нулевой счёт без золота не отправляем: награда за первую игру дня не должна сгорать впустую
+    // (с золотом и нулевым счётом фон только пополнит кошелёк)
+    if (score > 0 || gold > 0) chrome.runtime.sendMessage({ type: 'gameScore', score, gold }).then(show, () => {});
   });
 
   // ФроггиМаркет (v0.8): окрасы за золотых мух. Модуль ленивый, как «Мухобойка».

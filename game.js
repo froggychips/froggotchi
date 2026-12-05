@@ -5,7 +5,8 @@
 // startFlyGame(container, { state, drawFrog, faceFor, croak, t, reducedMotion }) → Promise<{ score, gold }>
 //   Промис разрешается при закрытии (кнопка «Закрыть», «×» или Esc): score — лучший счёт за
 //   ЗАКОНЧЕННЫЕ раунды этой сессии (0 — если ни один раунд не доигран до конца), gold — сколько
-//   золотых мух поймано за все законченные раунды (кошелёк ФроггиМаркета).
+//   золотых мух поймано за всю сессию, в том числе в брошенных раундах (кошелёк ФроггиМаркета):
+//   пойманная муха не сгорает.
 //   Стили — game.css (подключает страница). croak необязателен; reducedMotion — boolean,
 //   если не передан — берётся из prefers-reduced-motion (и отслеживается на лету).
 
@@ -166,7 +167,7 @@ export function startFlyGame(container, opts = {}) {
   let score = 0, caught = 0, clicks = 0, combo = 0, bestCombo = 0, lastCatch = -1e9;
   let nextSpawn = 0, joyUntil = 0, missUntil = 0, lastCroak = 0;
   let sessionBest = 0;            // лучший законченный раунд
-  let gold = 0, sessionGold = 0;  // золотые мухи: в раунде и за все законченные раунды
+  let gold = 0, sessionGold = 0;  // золотые мухи: в раунде и за всю сессию
   let prevBest = Math.max(0, Math.floor(Number(state.flyBest) || 0));
   let lastTick = 0, raf = 0, lastCount = '';
   let resolveFn;
@@ -313,7 +314,7 @@ export function startFlyGame(container, opts = {}) {
     const pts = (f.gold ? 3 : 1) * mult;
     score += pts;
     caught++;
-    if (f.gold) gold++;
+    if (f.gold) { gold++; sessionGold++; }
     scoreEl.textContent = String(score);
     updateCombo(true, mult);
     joyUntil = vt + 600;
@@ -495,7 +496,6 @@ export function startFlyGame(container, opts = {}) {
     hud.classList.remove('fg-hurry');
     const record = score > Math.max(prevBest, sessionBest) && score > 0;
     sessionBest = Math.max(sessionBest, score);
-    sessionGold += gold;
     const best = Math.max(prevBest, sessionBest);
     const tier = score === 0 ? 0 : score < 10 ? 1 : score < 25 ? 2 : 3;
     $('.fg-result h2').textContent = t(`game_result_${tier}`);

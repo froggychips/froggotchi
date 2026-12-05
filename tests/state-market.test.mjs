@@ -39,6 +39,13 @@ test('gameScore: золотые мухи в кошелёк, с потолком 
   for (const gold of [-4, NaN, '7', null, undefined]) assert.equal(actions.gameScore(s, { score: 5, gold }).goldFlies, s.goldFlies);
   // без счёта — ничего, даже с золотом
   assert.equal(actions.gameScore(s, { gold: 5 }), s);
+  // брошенный раунд: счёт 0, золото есть — только кошелёк, игра дня и награда не тратятся
+  const b = base();
+  const z = actions.gameScore(b, { score: 0, gold: 2 });
+  assert.equal(z.goldFlies, 2);
+  assert.equal(z.log?.[Object.keys(z.log ?? {})[0]]?.games, undefined);
+  assert.equal(z.satiety, b.satiety);
+  assert.equal(actions.gameScore(b, { score: 0, gold: 0 }), b);
   assert.equal(actions.gameScore({ ...s, goldFlies: GOLD_MAX - 1 }, { score: 9, gold: 10 }).goldFlies, GOLD_MAX);
   // старые сообщения без gold работают как раньше
   assert.equal(actions.gameScore(base(), { score: 7 }).goldFlies, 0);
