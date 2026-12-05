@@ -2449,18 +2449,41 @@ function start() {
     if (gift && gift.step !== 'code') closeGift();
     paused = true;
     halt();
-    let score = 0;
+    let res = 0;
     try {
-      score = await mod.startFlyGame($('game'), { state, drawFrog: Frog.drawFrog, faceFor: Frog.faceFor, croak, t, reducedMotion: reduced });
+      res = await mod.startFlyGame($('game'), { state, drawFrog: Frog.drawFrog, faceFor: Frog.faceFor, croak, t, reducedMotion: reduced });
     } catch {}
     $('game').replaceChildren(); // на случай, если игра что-то оставила
     paused = false;
     gameBtn.disabled = false;
     last = performance.now();
     wake();
-    score = Math.max(0, Math.floor(Number(score) || 0));
+    // игра до v0.8 отдавала число, теперь — { score, gold }
+    const score = Math.max(0, Math.floor(Number(typeof res === 'object' ? res?.score : res) || 0));
+    const gold = Math.max(0, Math.floor(Number(typeof res === 'object' ? res?.gold : 0) || 0));
     // ноль не отправляем: награда за первую игру дня не должна сгорать впустую
-    if (score > 0) chrome.runtime.sendMessage({ type: 'gameScore', score }).then(show, () => {});
+    if (score > 0) chrome.runtime.sendMessage({ type: 'gameScore', score, gold }).then(show, () => {});
+  });
+
+  // ФроггиМаркет (v0.8): окрасы за золотых мух. Модуль ленивый, как «Мухобойка».
+  const marketBtn = $('market-open');
+  marketBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    marketBtn.blur();
+    if (paused || !state) return;
+    marketBtn.disabled = true;
+    const [mod] = await Promise.all([loadMod('market.js'), loadCss('market.css')]);
+    if (typeof mod?.openMarket !== 'function') { marketBtn.disabled = false; fail(marketBtn); return; }
+    if (gift && gift.step !== 'code') closeGift();
+    try {
+      await mod.openMarket($('market'), {
+        state, drawFrog: Frog.drawFrog, t, lang, reducedMotion: reduced,
+        send: async (msg) => { const s = await chrome.runtime.sendMessage(msg); show(s); return s; },
+      });
+    } catch {}
+    $('market').replaceChildren();
+    marketBtn.disabled = false;
+    wake();
   });
 
   cardBtn.addEventListener('click', async (e) => {

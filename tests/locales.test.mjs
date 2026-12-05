@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DECOR, ACHIEVEMENTS } from '../state.js';
+import { SHOP_SKINS } from '../frog.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(ROOT, f), 'utf8');
@@ -37,6 +38,7 @@ function usedKeys() {
   for (const f of ['manifest.json', ...HTML, ...CSS]) for (const [, key] of read(f).matchAll(/__MSG_([A-Za-z0-9_@]+)__/g)) use(key, f);
   // динамические ключи
   for (const d of DECOR) use(`decor_${d.key}`, 'DECOR (popup.js decor_<key>)');
+  for (const k of ['green', ...SHOP_SKINS.map((x) => x.key)]) { use(`skin_${k}`, 'market.js skin_<key>'); use(`skin_${k}_fact`, 'market.js skin_<key>_fact'); }
   for (const a of ACHIEVEMENTS) {
     use(`album_badges_name_${a.key}`, 'ACHIEVEMENTS (album.js/popup.js album_badges_name_<key>)');
     use(`album_badges_hint_${a.key}`, 'ACHIEVEMENTS (album.js album_badges_hint_<key>)');

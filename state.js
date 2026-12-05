@@ -2,7 +2,7 @@
 // и при каждом обращении пересчитываем, сколько «прожито» с прошлого раза.
 // Так устроен MV3 (service worker засыпает), и так же работал оригинальный тамагочи.
 
-import { stageFor, PALETTES, seasonFor, COSMETICS } from './frog.js';
+import { stageFor, PALETTES, seasonFor, COSMETICS, SHOP_SKINS, isSkin } from './frog.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -79,6 +79,10 @@ export function newState(now = Date.now()) {
     news: [],           // весточки: от ушедших лягушат и о подаренных (см. newsTick/openLetter)
     newsSeenAt: 0,      // всё с at <= newsSeenAt прочитано
     newsAt: null,       // до какого момента newsTick уже разобрал весточки (null — ещё ни разу)
+    // v0.8 ФроггиМаркет
+    goldFlies: 0,       // кошелёк: золотые мухи, пойманные в «Мухобойке»
+    skins: [],          // купленные окрасы (ключи SHOP_SKINS)
+    palette: 'green',   // надетый окрас ('green' или купленный)
   };
 }
 
@@ -187,7 +191,7 @@ export function importState(raw, now = Date.now()) {
   // переносим только поля того же типа, что в дефолте, и известные необязательные
   for (const k of Object.keys(base)) {
     if (['log', 'family', 'todos', 'badges', 'stats', 'bloomDay', 'focusTask', 'newBadge',
-      'mail', 'shelf', 'buddy', 'news', 'newsSeenAt', 'newsAt'].includes(k)) continue;
+      'mail', 'shelf', 'buddy', 'news', 'newsSeenAt', 'newsAt', 'goldFlies', 'skins', 'palette'].includes(k)) continue;
     if (base[k] === null ? num(raw[k]) : typeof raw[k] === typeof base[k] && (typeof raw[k] !== 'number' || num(raw[k]))) s[k] = raw[k];
   }
   for (const k of ['lastTouch', 'lastPet', 'petStreak']) if (num(raw[k])) s[k] = raw[k];
@@ -229,6 +233,7 @@ export function importState(raw, now = Date.now()) {
   }
   s.family = cleanFamily(raw.family, now);
   Object.assign(s, cleanPost(raw, now));
+  Object.assign(s, cleanMarket(raw));
   return { ...s, last: now, focusUntil: null, reproachUntil: null, reaction: null, focusTask: null };
 }
 
@@ -429,14 +434,30 @@ export const actions = {
     return { ...actions.startFocus(s), focusTask: t.text };
   },
   // «Мухобойка»: рекорд дня и общий, награда — за первую игру дня
-  gameScore(s, { score } = {}) {
+  // gold — золотые мухи, пойманные в доигранных раундах (в кошелёк ФроггиМаркета)
+  gameScore(s, { score, gold } = {}) {
     if (!num(score) || score < 0) return s;
     const sc = Math.min(FLY_SCORE_MAX, Math.floor(score));
     const day = dayKey(s.last);
     const first = !(s.log?.[day]?.games > 0);
-    let out = touched({ ...s, flyBest: Math.max(s.flyBest ?? 0, sc) });
+    const g = num(gold) && gold > 0 ? Math.min(GOLD_PER_GAME_MAX, Math.floor(gold)) : 0;
+    const wallet = Math.min(GOLD_MAX, Math.max(0, Math.floor(s.goldFlies ?? 0)) + g);
+    let out = touched({ ...s, flyBest: Math.max(s.flyBest ?? 0, sc), goldFlies: wallet });
     if (first) out = { ...out, satiety: clamp(out.satiety + Math.min(sc, 10)), mood: clamp(out.mood + 5) };
     return withDay(out, s.last, day, (e) => { inc(e, 'games'); e.flyRecord = Math.max(e.flyRecord || 0, sc); });
+  },
+  // ФроггиМаркет: купить окрас (и сразу надеть). Не хватает мух / уже куплен / нет такого — без изменений.
+  buySkin(s, { key } = {}) {
+    const item = shopItem(key);
+    if (!item || ownsSkin(s, key)) return s;
+    const wallet = Math.max(0, Math.floor(s.goldFlies ?? 0));
+    if (wallet < item.price) return s;
+    return touched({ ...s, goldFlies: wallet - item.price, skins: [...ownedSkins(s), key], palette: key, mood: clamp((s.mood ?? 0) + 5) });
+  },
+  // надеть купленный окрас или вернуть зелёный
+  wearSkin(s, { key } = {}) {
+    if (!isSkin(key) || !ownsSkin(s, key) || s.palette === key) return s;
+    return touched({ ...s, palette: key });
   },
   // UI показал новое достижение
   seenBadge(s, { key } = {}) {
@@ -884,6 +905,20 @@ export const TODO_REWARD = { satiety: 8, mood: 5, energy: 2 };
 const TODO_KEEP_MAX = 200;                      // открытые + сделанные сегодня (при импорте)
 export const FLY_SCORE_MAX = 999;
 
+// ---- v0.8 ФроггиМаркет: золотые мухи из «Мухобойки» → окрасы лягушки. Только косметика.
+// GOLD_PER_GAME_MAX — больше за одно закрытие игры не засчитываем (за раунд выходит 1–4).
+export const GOLD_PER_GAME_MAX = 40;
+export const GOLD_MAX = 9999;
+const shopItem = (key) => SHOP_SKINS.find((x) => x.key === key);
+const ownedSkins = (s) => (Array.isArray(s.skins) ? s.skins.filter((k) => shopItem(k)) : []);
+export const ownsSkin = (s, key) => key === 'green' || ownedSkins(s).includes(key);
+function cleanMarket(raw) {
+  const skins = [...new Set(Array.isArray(raw.skins) ? raw.skins.filter((k) => typeof k === 'string' && shopItem(k)) : [])];
+  const palette = raw.palette === 'green' || skins.includes(raw.palette) ? raw.palette : 'green';
+  const g = num(raw.goldFlies) ? Math.floor(raw.goldFlies) : 0;
+  return { skins, palette, goldFlies: Math.max(0, Math.min(GOLD_MAX, g)) };
+}
+
 const isDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
 const todosOf = (s) => (Array.isArray(s?.todos) ? s.todos : []);
 
@@ -988,6 +1023,8 @@ function visitSnapshot(s, now, lang) {
     v: 1,
     name: cleanName(s.name),
     palette: isPalette(s.palette) ? s.palette : 'green',
+    // окрас из ФроггиМаркета; старые версии поле не знают и покажут palette
+    ...(isSkin(s.palette) && !isPalette(s.palette) ? { skin: s.palette } : {}),
     stage: stageFor(s, now),
     hat: has('crown') ? 'crown' : has('hat') ? 'hat' : null,
     glasses: has('glasses'),
@@ -1033,6 +1070,7 @@ function cleanVisit(o) {
   }
   return {
     v: 1, name: cleanName(o.name), palette: o.palette, stage: o.stage, hat: o.hat, glasses: o.glasses,
+    ...(isSkin(o.skin) && !isPalette(o.skin) ? { skin: o.skin } : {}),
     partner, kids, days: Math.floor(o.days), eaten: Math.floor(o.eaten),
   };
 }

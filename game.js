@@ -2,9 +2,10 @@
 // лягушка внизу по центру ловит её языком. Комбо за серию без промахов, золотая муха — ×3.
 // Хитбокс щедрый: засчитывается ближайшая муха в радиусе ~40 px от клика.
 //
-// startFlyGame(container, { state, drawFrog, faceFor, croak, t, reducedMotion }) → Promise<number>
-//   Промис разрешается при закрытии (кнопка «Закрыть», «×» или Esc) лучшим счётом за
-//   ЗАКОНЧЕННЫЕ раунды этой сессии (0 — если ни один раунд не доигран до конца).
+// startFlyGame(container, { state, drawFrog, faceFor, croak, t, reducedMotion }) → Promise<{ score, gold }>
+//   Промис разрешается при закрытии (кнопка «Закрыть», «×» или Esc): score — лучший счёт за
+//   ЗАКОНЧЕННЫЕ раунды этой сессии (0 — если ни один раунд не доигран до конца), gold — сколько
+//   золотых мух поймано за все законченные раунды (кошелёк ФроггиМаркета).
 //   Стили — game.css (подключает страница). croak необязателен; reducedMotion — boolean,
 //   если не передан — берётся из prefers-reduced-motion (и отслеживается на лету).
 
@@ -28,6 +29,7 @@ const FALLBACK = {
     game_best: 'Best: $1',
     game_new_best: 'New record!',
     game_stats: 'Caught: $1 · Best combo: $2 · Accuracy: $3%',
+    game_gold: '+$1 golden flies for the FroggyMarket',
     game_again: 'Again',
     game_close: 'Close',
   },
@@ -46,6 +48,7 @@ const FALLBACK = {
     game_best: 'Рекорд: $1',
     game_new_best: 'Новый рекорд!',
     game_stats: 'Поймано: $1 · Лучшее комбо: $2 · Точность: $3%',
+    game_gold: 'Золотые мухи для ФроггиМаркета: +$1',
     game_again: 'Ещё раз',
     game_close: 'Закрыть',
   },
@@ -104,6 +107,7 @@ export function startFlyGame(container, opts = {}) {
       <div class="fg-big-label"></div>
       <div class="fg-record" hidden></div>
       <div class="fg-best"></div>
+      <div class="fg-gold" hidden></div>
       <div class="fg-stats"></div>
       <div class="fg-buttons"><button type="button" class="primary fg-again"></button><button type="button" class="fg-done"></button></div>
     </div>`;
@@ -145,7 +149,6 @@ export function startFlyGame(container, opts = {}) {
   const awake = { ...state, asleep: false, focusUntil: null, reproachUntil: null, energy: 90, mood: 85, satiety: 70, night: false };
   let baseFace = {};
   try { baseFace = typeof faceFor === 'function' ? faceFor(awake, Date.now()) : {}; } catch { baseFace = {}; }
-  if (state.palette) baseFace.palette = state.palette;
   const stage = baseFace.stage || 'adult';
   // рот в координатах 100×100 спрайта (см. frog.js: взрослая 51,74; лягушонок — масштаб 0.8 от низа)
   const MOUTH = stage === 'tadpole' ? [43.5, 78] : stage === 'froglet' ? [50.5 + 4, 98 + (76 - 98) * 0.8] : [51 + 5, 74];
@@ -163,6 +166,7 @@ export function startFlyGame(container, opts = {}) {
   let score = 0, caught = 0, clicks = 0, combo = 0, bestCombo = 0, lastCatch = -1e9;
   let nextSpawn = 0, joyUntil = 0, missUntil = 0, lastCroak = 0;
   let sessionBest = 0;            // лучший законченный раунд
+  let gold = 0, sessionGold = 0;  // золотые мухи: в раунде и за все законченные раунды
   let prevBest = Math.max(0, Math.floor(Number(state.flyBest) || 0));
   let lastTick = 0, raf = 0, lastCount = '';
   let resolveFn;
@@ -172,7 +176,7 @@ export function startFlyGame(container, opts = {}) {
     phase = 'count';
     gt = -COUNTDOWN_MS;
     flies = []; popups = []; puffs = []; tongue = null;
-    score = 0; caught = 0; clicks = 0; combo = 0; bestCombo = 0; lastCatch = -1e9;
+    score = 0; caught = 0; clicks = 0; combo = 0; bestCombo = 0; lastCatch = -1e9; gold = 0;
     nextSpawn = 250; joyUntil = 0; missUntil = 0; lastCroak = -1e9; lastCount = '';
     resEl.hidden = true;
     hintEl.classList.remove('off');
@@ -309,6 +313,7 @@ export function startFlyGame(container, opts = {}) {
     const pts = (f.gold ? 3 : 1) * mult;
     score += pts;
     caught++;
+    if (f.gold) gold++;
     scoreEl.textContent = String(score);
     updateCombo(true, mult);
     joyUntil = vt + 600;
@@ -490,6 +495,7 @@ export function startFlyGame(container, opts = {}) {
     hud.classList.remove('fg-hurry');
     const record = score > Math.max(prevBest, sessionBest) && score > 0;
     sessionBest = Math.max(sessionBest, score);
+    sessionGold += gold;
     const best = Math.max(prevBest, sessionBest);
     const tier = score === 0 ? 0 : score < 10 ? 1 : score < 25 ? 2 : 3;
     $('.fg-result h2').textContent = t(`game_result_${tier}`);
@@ -500,6 +506,9 @@ export function startFlyGame(container, opts = {}) {
     $('.fg-best').textContent = t('game_best', [String(best)]);
     const acc = clicks ? Math.round((caught / clicks) * 100) : 0;
     $('.fg-stats').textContent = t('game_stats', [String(caught), String(bestCombo), String(acc)]);
+    const goldEl = $('.fg-gold');
+    goldEl.hidden = gold === 0;
+    goldEl.textContent = t('game_gold', [String(gold)]);
     resEl.hidden = false;
     hintEl.classList.add('off');
     updateCombo(false);
@@ -520,7 +529,7 @@ export function startFlyGame(container, opts = {}) {
     mq?.removeEventListener?.('change', onMq);
     el.remove();
     try { prevFocus?.focus?.({ preventScroll: true }); } catch { /* фокус некуда вернуть */ }
-    resolveFn(sessionBest);
+    resolveFn({ score: sessionBest, gold: sessionGold });
   }
 
   // ---------- события ----------
@@ -557,6 +566,7 @@ export function startFlyGame(container, opts = {}) {
       skip: (ms) => { gt += ms; },
       get phase() { return phase; },
       get score() { return score; },
+      get gold() { return gold; },
     },
   });
 

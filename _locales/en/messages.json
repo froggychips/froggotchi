@@ -1504,5 +1504,122 @@
   },
   "album_badges_hint_lineage": {
     "message": "Hear back about a froglet you gave away"
+  },
+  "newtab_market": {
+    "message": "FroggyMarket"
+  },
+  "market_title": {
+    "message": "FroggyMarket"
+  },
+  "market_close": {
+    "message": "Close"
+  },
+  "market_wallet": {
+    "message": "Golden flies: $1",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "market_hint": {
+    "message": "Golden flies are caught in Fly Swatter. Skins are just for looks — the frog loves you in any colour."
+  },
+  "market_buy": {
+    "message": "Buy"
+  },
+  "market_wear": {
+    "message": "Wear"
+  },
+  "market_worn": {
+    "message": "Wearing it"
+  },
+  "market_worn_short": {
+    "message": "on"
+  },
+  "market_owned_short": {
+    "message": "yours"
+  },
+  "market_need": {
+    "message": "$1 more golden flies",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "game_gold": {
+    "message": "+$1 golden flies for the FroggyMarket",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "skin_green": {
+    "message": "Pond green"
+  },
+  "skin_green_fact": {
+    "message": "The pond classic. Free, forever."
+  },
+  "skin_rose": {
+    "message": "Rose"
+  },
+  "skin_rose_fact": {
+    "message": "A pink sheen and rosy cheeks, like the frog’s partner from the family."
+  },
+  "skin_sky": {
+    "message": "Sky"
+  },
+  "skin_sky_fact": {
+    "message": "Bluish pond green that blends right into the duckweed."
+  },
+  "skin_sand": {
+    "message": "Sand"
+  },
+  "skin_sand_fact": {
+    "message": "Light and sandy, for frogs that like to bask in the sun."
+  },
+  "skin_crab": {
+    "message": "Crab-eating"
+  },
+  "skin_crab_fact": {
+    "message": "The crab-eating frog is the only frog that lives in salty mangrove water. It keeps urea in its blood like a shark, and yes, it eats crabs."
+  },
+  "skin_tomato": {
+    "message": "Tomato"
+  },
+  "skin_tomato_fact": {
+    "message": "Like the tomato frog of Madagascar: when grabbed, it puffs up and oozes sticky glue."
+  },
+  "skin_glass": {
+    "message": "Glass"
+  },
+  "skin_glass_fact": {
+    "message": "Glass frogs are so see-through underneath that you can see their heart. Asleep, they hide their blood in the liver to turn almost invisible."
+  },
+  "skin_dart": {
+    "message": "Blue dart"
+  },
+  "skin_dart_fact": {
+    "message": "A blue poison dart frog: the bright colour is an honest “don’t eat me”. Bred in captivity, they lose the poison."
+  },
+  "skin_albino": {
+    "message": "Albino"
+  },
+  "skin_albino_fact": {
+    "message": "Albino frogs are rare: with no camouflage, life in the wild is hard. On a new tab, it’s fine."
+  },
+  "skin_night": {
+    "message": "Starry night"
+  },
+  "skin_night_fact": {
+    "message": "Stars on the back, for anyone who is still up after two a.m."
+  },
+  "skin_gold": {
+    "message": "Golden"
+  },
+  "skin_gold_fact": {
+    "message": "For the most patient hunters. Like a golden fly, only a frog."
   }
 }

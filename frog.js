@@ -60,8 +60,47 @@ const SKINS = {
     top: '#aaa565', bottom: '#77723a', lid: '#969152', belly: '#d6cd98', blush: null,
     tadTop: '#99914e', tadBottom: '#5e582b', tadLid: '#878046', tadBelly: '#c2b884', tadTail: '#b0a764',
   },
+  // ---- v0.8 ФроггиМаркет: окрасы главной лягушки, покупаются за золотых мух.
+  // spots — пятна на голове: { color, r } (r — масштаб пятен; мелкие светлые у «ночной» — звёзды)
+  // крабоядная (Fejervarya cancrivora) — единственная лягушка, что живёт в солоноватой воде
+  crab: {
+    top: '#8d8662', bottom: '#5a5236', lid: '#7b7452', belly: '#d2c9a2', blush: null, spots: { color: 'rgba(58,50,30,.55)', r: 1 },
+    tadTop: '#746d4c', tadBottom: '#463f28', tadLid: '#665f42', tadBelly: '#aaa17c', tadTail: '#857d58',
+  },
+  tomato: {
+    top: '#dc7a4c', bottom: '#a8452c', lid: '#c6673f', belly: '#f2c38e', blush: null,
+    tadTop: '#b8603a', tadBottom: '#7c3220', tadLid: '#a65534', tadBelly: '#d8a272', tadTail: '#c86e46',
+  },
+  glass: {
+    top: '#b9d78e', bottom: '#80ad5d', lid: '#a5c67c', belly: '#e6f1d2', blush: null,
+    tadTop: '#9cbd72', tadBottom: '#638c46', tadLid: '#8cad66', tadBelly: '#c9deae', tadTail: '#a8c882',
+  },
+  dart: {
+    top: '#4c88c9', bottom: '#2b5895', lid: '#4078b6', belly: '#a0c3e8', blush: null, spots: { color: 'rgba(14,24,44,.8)', r: 0.9 },
+    tadTop: '#3c6ea6', tadBottom: '#1f416e', tadLid: '#336195', tadBelly: '#7ea2c8', tadTail: '#4a7cb4',
+  },
+  albino: {
+    top: '#f1d9cb', bottom: '#d6aa98', lid: '#e3c4b4', belly: '#fcefe7', blush: 'rgba(226,120,132,.45)',
+    tadTop: '#e2c2b2', tadBottom: '#b98c7c', tadLid: '#d2b1a1', tadBelly: '#f2ddd2', tadTail: '#d8b4a4',
+  },
+  night: {
+    top: '#5d518f', bottom: '#2e2757', lid: '#4f457b', belly: '#9d92c7', blush: null, spots: { color: 'rgba(240,236,255,.85)', r: 0.35 },
+    tadTop: '#4a4075', tadBottom: '#231d44', tadLid: '#40376a', tadBelly: '#7d73a8', tadTail: '#5a4f8a',
+  },
+  gold: {
+    top: '#e4bc4c', bottom: '#b08023', lid: '#d0a740', belly: '#f6de9a', blush: null,
+    tadTop: '#c9a23c', tadBottom: '#8a6418', tadLid: '#b89234', tadBelly: '#e2c47e', tadTail: '#d6ae48',
+  },
 };
+// Окрасы для семьи (пара, лягушата, подарки, визиты) — только эти четыре.
 export const PALETTES = ['green', 'rose', 'sky', 'sand'];
+// ФроггиМаркет: что продаётся и почём (в золотых мухах). Зелёный — бесплатный, всегда есть.
+export const SHOP_SKINS = [
+  { key: 'rose', price: 10 }, { key: 'sky', price: 10 }, { key: 'sand', price: 10 },
+  { key: 'crab', price: 25 }, { key: 'tomato', price: 30 }, { key: 'glass', price: 35 },
+  { key: 'dart', price: 40 }, { key: 'albino', price: 45 }, { key: 'night', price: 50 }, { key: 'gold', price: 60 },
+];
+export const isSkin = (key) => key === 'green' || SHOP_SKINS.some((x) => x.key === key);
 const skinOf = (name) => SKINS[name] ?? SKINS.green;
 // икра
 const EGG_JELLY = 'rgba(214,232,206,.42)';
@@ -176,6 +215,20 @@ export function drawFrog(ctx, size, face = {}) {
   ctx.restore();
 }
 
+// Пятна по голове: фиксированная раскладка, чтобы лягушка не «мерцала» от кадра к кадру.
+const SPOTS = [[-22, -6, 4.2], [-9, -13, 3], [7, -10, 4.6], [21, -4, 3.4], [-17, 6, 2.8], [15, 7, 3], [0, 1, 2.4], [-28, 2, 2.2], [28, 4, 2.4]];
+function drawSpots(ctx, head, hx, hy, hry, { color, r }) {
+  ctx.save();
+  head(); ctx.clip();
+  ctx.fillStyle = color;
+  for (const [dx, dy, rr] of SPOTS) {
+    ctx.beginPath();
+    ctx.ellipse(hx + dx, hy + dy - hry * 0.15, rr * r * 1.15, rr * r, dx * 0.02, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 // Взрослая лягушка и лягушонок: одна схема, разные пропорции.
 function drawGrown(ctx, f, tiny, G, P) {
   const k = tiny ? G.kTiny : G.k;
@@ -219,6 +272,9 @@ function drawGrown(ctx, f, tiny, G, P) {
     ctx.stroke();
   }
   ctx.restore();
+
+  // пятна (окрасы из ФроггиМаркета): по голове, под горлом не рисуем
+  if (P.spots && !tiny) drawSpots(ctx, head, hx, hy, hry, P.spots);
 
   // блик на макушке
   if (!tiny) {
@@ -1379,6 +1435,8 @@ export function drawFlower(ctx, size, kind = 'daisy') {
 // Лицо из состояния питомца.
 export function faceFor(state, now = Date.now()) {
   const face = baseFace(state, now);
+  // окрас из ФроггиМаркета (неизвестный — зелёный)
+  face.palette = isSkin(state?.palette) ? state.palette : 'green';
   // косметика по числу съеденных вкладок: корона заменяет шляпу, очки — к короне
   const has = (key) => (state.eaten ?? 0) >= COSMETICS.find((c) => c.key === key).at;
   face.hat = has('crown') ? 'crown' : has('hat') ? 'hat' : null;

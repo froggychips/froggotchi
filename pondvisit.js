@@ -12,8 +12,10 @@ const BYE = 1600;        // помахать на прощание перед о
 const WAVE_EVERY = 7000; // «привет» раз в несколько секунд
 const WAVE_LEN = 1500;
 const INK = '#1d2616';
-const SKIN = { green: '#7f9d5a', rose: '#b08c74', sky: '#6fa08c', sand: '#aaa565' };
-const SKIN_DARK = { green: '#557038', rose: '#69693c', sky: '#40695a', sand: '#77723a' };
+const SKIN = { green: '#7f9d5a', rose: '#b08c74', sky: '#6fa08c', sand: '#aaa565',
+  crab: '#8d8662', tomato: '#dc7a4c', glass: '#b9d78e', dart: '#4c88c9', albino: '#f1d9cb', night: '#5d518f', gold: '#e4bc4c' };
+const SKIN_DARK = { green: '#557038', rose: '#69693c', sky: '#40695a', sand: '#77723a',
+  crab: '#5a5236', tomato: '#a8452c', glass: '#80ad5d', dart: '#2b5895', albino: '#d6aa98', night: '#2e2757', gold: '#b08023' };
 
 const TEXT = {
   en: {
@@ -57,7 +59,7 @@ export function playPondVisit(container, visit, opts = {}) {
   // ---- кто приплыл
   const stage = ['tadpole', 'froglet', 'adult'].includes(visit.stage) ? visit.stage : 'adult';
   const hat = ['hat', 'crown'].includes(visit.hat) ? visit.hat : null;
-  const host = { role: 'host', palette: visit.palette, stage, hat, glasses: !!visit.glasses, cv: document.createElement('canvas'), seed: 0.3 };
+  const host = { role: 'host', palette: visit.skin || visit.palette, stage, hat, glasses: !!visit.glasses, cv: document.createElement('canvas'), seed: 0.3 };
   const members = [host];
   const partner = visit.partner && typeof visit.partner === 'object'
     ? { role: 'partner', palette: visit.partner.palette, stage: 'adult', cv: document.createElement('canvas'), seed: 1.7 } : null;

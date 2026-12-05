@@ -159,6 +159,8 @@
 }
 .fg-record[hidden] { display: none; }
 .fg-best { font-weight: 600; margin-bottom: 4px; }
+.fg-gold { color: var(--fg-gold); font-weight: 650; font-size: 13.5px; margin-bottom: 6px; }
+.fg-gold[hidden] { display: none; }
 .fg-stats { color: var(--fg-muted); font-size: 12.5px; margin-bottom: 18px; }
 .fg-buttons { display: flex; gap: 10px; justify-content: center; }
 .fg-result button {

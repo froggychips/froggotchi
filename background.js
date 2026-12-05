@@ -8,10 +8,10 @@ import { drawFrog, faceFor } from './frog.js';
 // Сообщения из попапа/новой вкладки, которые можно вызвать (остальное — просто 'get').
 const MESSAGES = ['feed', 'pet', 'toggleSleep', 'startFocus', 'stopFocus', 'eatFly', 'eatZombies', 'importState', 'giftFroglet', 'acceptGift', 'rename',
   'addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge',
-  'openLetter', 'letterSent', 'seenNews', 'removeSouvenir'];
+  'openLetter', 'letterSent', 'seenNews', 'removeSouvenir', 'buySkin', 'wearSkin'];
 // v0.6: действия с параметрами — получают сообщение целиком, ответ — новое состояние
 const WITH_ARGS = ['addTodo', 'toggleTodo', 'editTodo', 'removeTodo', 'focusTodo', 'gameScore', 'seenBadge',
-  'letterSent', 'seenNews', 'removeSouvenir'];
+  'letterSent', 'seenNews', 'removeSouvenir', 'buySkin', 'wearSkin'];
 
 // Все записи состояния идут через эту очередь, чтобы закрытие вкладки
 // и клик в попапе не затёрли друг друга.

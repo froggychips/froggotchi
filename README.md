@@ -84,8 +84,9 @@ It's a **tamagotchi‑style Chrome extension**, a gentle **tab manager**, a **po
 - Unfinished tasks simply carry over. After a week the frog sighs at one, that's all — no penalties.
 - Fair play: a task has to live at least 10 minutes to count, max 5 rewarded per day, and un‑ticking/re‑ticking gives nothing.
 
-### 🎮 Fly Swatter and postcards
+### 🎮 Fly Swatter, FroggyMarket and postcards
 - **Fly Swatter** — a 30‑second mini‑game on the new tab: click flies, the frog does the rest. Golden flies, combos up to ×5, a personal record.
+- **FroggyMarket** — spend the golden flies you catch on skins for your frog: crab‑eating, tomato, glass, blue poison dart, albino, starry night, golden and more. Each comes with a real fact about the species. Looks only: no stat bonuses, no daily limits, no "today only" deals. Friends see your skin when your pond visits them.
 - **Pond postcard** — save a PNG of your pond with the family, decor, season or holiday, a stamp and a postmark. Made locally, ready to share.
 
 ### ✉️ Pond mail
@@ -195,6 +196,7 @@ Parameters combine: `newtab.html?family=demo&season=summer&idle=chat`.
 
 ## Changelog
 
+- **0.8** — FroggyMarket: golden flies from Fly Swatter buy 10 frog skins, visible in visits too.
 - **0.7** — Pond mail: letters with notes and souvenirs, the shelf, a focus buddy, news about gifted and departed froglets.
 - **0.6** — To‑dos that feed the frog, idle life, Fly Swatter, postcards, visits, badges, reduce motion, tests.
 - **0.5** — Names, the album, pond decor, ambient sounds with a mute button, holidays and birthdays.
@@ -216,6 +218,7 @@ Full notes are in [Releases](https://github.com/froggychips/froggotchi/releases)
 - **Список дел** (**T**): сделанное дело превращается в муху, а когда закрыто всё за день, распускается кувшинка. Без штрафов.
 - **Растёт и заводит семью**: головастик → лягушонок → взрослая, пара, икра, лягушата. Лягушонка можно подарить другу.
 - **Почта пруда**: письмо с запиской и сувениром. Подарки встают на полочку у воды. После фокусов друга его лягушка дремлет у тебя на кувшинке. Приходят весточки о подаренных и ушедших лягушатах. Никаких серверов, стриков и «давно не писал».
+- **ФроггиМаркет**: золотые мухи из «Мухобойки» покупают окрасы лягушки — крабоядная, томатная, стеклянная, древолаз, альбинос, звёздная ночь, золотая и другие, у каждой настоящий факт о виде. Только для красоты: без бонусов и лимитов.
 - **Ещё**: имена, обживающийся пруд, альбом и 19 значков, «Мухобойка», открытка из пруда, режим «меньше движения», дневник, резервная копия.
 
 Без серверов и аналитики, интерфейс на русском и английском. Установка — через «Загрузить распакованное» в `chrome://extensions` (см. Install выше).
