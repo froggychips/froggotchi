@@ -20,6 +20,8 @@
 }
 .fm-overlay.closing { opacity: 0; transition: opacity .18s; }
 @keyframes fm-fade { from { opacity: 0; } }
+/* на новой вкладке есть общее canvas { position: fixed } — холсты маркета живут в потоке */
+.fm-overlay canvas { position: static; display: block; }
 
 .fm-card {
   width: min(620px, 92vw);
